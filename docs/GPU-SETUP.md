@@ -193,9 +193,11 @@ set about 1.00 easy / 0.84 hard, gifted-children teacher set 0.90 / 0.75, its ch
    **golden** sets first; the judge column is rough.
 
 `serve_args:` in the same file holds vLLM's start flags: `--max-model-len` (longest prompt) and
-`--gpu-memory-utilization` (share of the card's memory). Thinking (reasoning) is off for every
-role (`reasoning_effort: none`); trying it on is one of the GPU experiments: remove that line for
-the `answer` role, change `version:`, rerun.
+`--gpu-memory-utilization` (share of the card's memory). Thinking (reasoning) is off for a role
+with `reasoning_effort: none`. In `models.vllm-8gb.yaml` it is **on for the `check` role** (since
+2026-11-30, an experiment), which needs `--reasoning-parser qwen3` in `serve_args:` so the
+reasoning stays out of the reply. To try it for another role: remove that role's
+`reasoning_effort: none`, change `version:`, rerun.
 
 ## 5. If something goes wrong
 

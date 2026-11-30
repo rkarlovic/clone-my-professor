@@ -7,14 +7,16 @@
 # and the vision role on Ollama, the reranker on Infinity (CLAUDE.md "Model layer"). The answer
 # model is NOT final: it is chosen on the golden sets (docs/GPU-SETUP.md). Changing it = edit
 # `serve_model`, every `hosted_vllm/...` line to the same name, bump `version`, rerun the setup.
-version: "vllm8-2026-11-19.1"
+version: "vllm8-2026-11-30.1"
 serve_model: RedHatAI/Qwen3.5-4B-quantized.w4a16
 # how the vllm container starts this model (read by the setup scripts into VLLM_ARGS):
 # text only (the vision role runs on Ollama), the share of GPU memory and the longest prompt
 # and at most 16 conversations at once: Qwen 3.5 keeps a small cache per conversation and vLLM
 # refuses to start if more are allowed than fit (8 GB card at 0.80: room for 30). Raise it on a
 # bigger card only after checking vLLM's log ("available Mamba cache blocks").
-serve_args: "--language-model-only --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16"
+# --reasoning-parser qwen3 (the Qwen 3.5 model card's flag): a role with thinking on gets its
+# reasoning in a separate field, so CMP reads only the reply (llm/client.py `reply_text`).
+serve_args: "--language-model-only --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16 --reasoning-parser qwen3"
 
 roles:
   answer:
@@ -37,9 +39,14 @@ roles:
     kind: chat
     model: hosted_vllm/RedHatAI/Qwen3.5-4B-quantized.w4a16
     api_base: os.environ/VLLM_API_BASE
+    # Thinking ON (experiment 2026-11-30): the 4B check without it passed answers stretched from
+    # a nearby page. Sampling as the model card recommends for thinking (greedy decoding can
+    # loop). max_tokens keeps prompt + reasoning + verdict under --max-model-len 8192; a reply
+    # cut off inside the reasoning counts as an unreadable verdict (the answer passes).
     params:
-      temperature: 0.0
-      reasoning_effort: none  # vLLM turns this into the chat template's thinking switch
+      temperature: 0.6
+      top_p: 0.95
+      max_tokens: 3000
 
   context:
     kind: chat

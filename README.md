@@ -309,6 +309,9 @@ fixed, a 144-second answer now arrives in full.
   was meant for; the rest of the movement is the small model answering a little differently
   each run. Still open: one English exam question gets answered every time, and answers
   stretched from a nearby page on the gifted-children course.
+- **Next experiment, ready to run (2026-11-30):** the small model now "thinks" before it checks
+  an answer, to see whether that catches the answers stretched from a nearby page. Only the
+  check thinks; answering stays as it was.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom

@@ -4,6 +4,7 @@ Only the OpenAI-compatible schema is used, so any LiteLLM-supported backend can 
 Calls made inside `llm.recording.recording()` are recorded for tracing (core/tracing.py).
 """
 
+import re
 from typing import Any
 
 import litellm
@@ -38,10 +39,34 @@ def complete(
         resp = litellm.completion(
             model=rc.model, messages=messages, api_base=rc.resolved_api_base(), **params
         )
-        text = resp.choices[0].message.content or ""
+        thinking = params.get("reasoning_effort") != "none"
+        text = reply_text(resp.choices[0].message, thinking=thinking)
         if call is not None:
             call.output, call.usage = text, usage_of(resp)
     return text
+
+
+_THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def reply_text(message: Any, thinking: bool) -> str:
+    """The model's reply without its reasoning. A server with a reasoning parser returns the
+    reasoning in its own field (`reasoning_content`) and the reply in `content`; without one, the
+    reasoning arrives inline as <think>…</think>, which is removed here (an unclosed block means
+    the reply was cut off inside the reasoning: no reply). When thinking was switched off, a
+    parser may still file the whole reply under reasoning; then that text is the reply."""
+    text = message.content or ""
+    if "<think>" in text:
+        text = _THINK_BLOCK.sub("", text)
+        text = "" if "<think>" in text else text
+    elif "</think>" in text:  # the opening tag was part of the prompt template
+        text = text.split("</think>", 1)[1]
+    if not text.strip() and not thinking:
+        # vLLM calls the field `reasoning` (formerly `reasoning_content`, LiteLLM's name)
+        text = (
+            getattr(message, "reasoning_content", None) or getattr(message, "reasoning", None) or ""
+        )
+    return text.strip()
 
 
 def embed(texts: list[str], config: ModelConfig | None = None) -> list[list[float]]:

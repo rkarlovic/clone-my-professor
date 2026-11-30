@@ -1571,6 +1571,18 @@ Teams and Classroom (2026-11-18).**
       Croatian only.
     - The remaining must-forward misses are answers stretched from a nearby page (the 13–17
       handbook-only questions of the gifted teacher set); word lists cannot catch those.
+- **Thinking for the `check` role (2026-11-30, experiment, not yet run):**
+  `models.vllm-8gb.yaml` version `vllm8-2026-11-30.1`: `check` without `reasoning_effort:
+  none`, `temperature 0.6`, `top_p 0.95` (the Qwen 3.5 model card's thinking settings; greedy
+  decoding can loop), `max_tokens 3000` (prompt + reasoning + verdict under `--max-model-len
+  8192`); `serve_args` add `--reasoning-parser qwen3` (the model card's vLLM flag), so vLLM
+  returns the reasoning in its own field. `llm/client.py` `reply_text` reads only the reply:
+  removes inline `<think>…</think>` (a server without a parser), treats an unclosed block as no
+  reply (an unreadable verdict, so the answer passes, as before), and, for a role with thinking
+  off, takes the reasoning field as the reply if `content` is empty (unverified whether vLLM's
+  parser files a non-thinking reply there; the docs do not say). Model-neutral: `<think>` is
+  the open-model convention, the field names are LiteLLM's / vLLM's. Tests:
+  `tests/test_reply_text.py`. Run on the GPU PC: smoke test first, then the benchmark.
 
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see
