@@ -1571,7 +1571,17 @@ Teams and Classroom (2026-11-18).**
       Croatian only.
     - The remaining must-forward misses are answers stretched from a nearby page (the 13–17
       handbook-only questions of the gifted teacher set); word lists cannot catch those.
-- **Thinking for the `check` role (2026-11-30, experiment, not yet run):**
+- **Thinking for the `check` role (2026-11-30): tried and switched off again.** On the GPU PC
+  the smoke test passed (7/7 cited, 3/3 forwarded), but every answer took 84–90 s instead of
+  4–12 s. `scripts.try_role -n 3` (new: one request to a role, prints time, finish reason,
+  tokens, reasoning length, the reply and the verdicts) on the smallest possible check (one
+  source line, a one-line answer, 421 prompt tokens): **2,500–3,000 tokens of reasoning, 68–84 s,
+  cut off at max_tokens in 2 of 3 tries** (no verdict, so the answer would pass unchecked); the
+  reasoning is in English and mostly re-reads the output format. Real checks have up to five
+  slides, and `--max-model-len 8192` leaves no room for more thinking. **Not usable for the 4B on
+  the 8 GB card.** `models.vllm-8gb.yaml` is back to exactly the measured `vllm8-2026-11-19.1`
+  (comments only differ; no reasoning parser). `reply_text` and `scripts.try_role` stay
+  (harmless with thinking off; needed when a role thinks). What was set for the experiment:
   `models.vllm-8gb.yaml` version `vllm8-2026-11-30.1`: `check` without `reasoning_effort:
   none`, `temperature 0.6`, `top_p 0.95` (the Qwen 3.5 model card's thinking settings; greedy
   decoding can loop), `max_tokens 3000` (prompt + reasoning + verdict under `--max-model-len
@@ -1582,7 +1592,7 @@ Teams and Classroom (2026-11-18).**
   off, takes the reasoning field as the reply if `content` is empty (unverified whether vLLM's
   parser files a non-thinking reply there; the docs do not say). Model-neutral: `<think>` is
   the open-model convention, the field names are LiteLLM's / vLLM's. Tests:
-  `tests/test_reply_text.py`. Run on the GPU PC: smoke test first, then the benchmark.
+  `tests/test_reply_text.py`.
 
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see

@@ -194,10 +194,12 @@ set about 1.00 easy / 0.84 hard, gifted-children teacher set 0.90 / 0.75, its ch
 
 `serve_args:` in the same file holds vLLM's start flags: `--max-model-len` (longest prompt) and
 `--gpu-memory-utilization` (share of the card's memory). Thinking (reasoning) is off for a role
-with `reasoning_effort: none`. In `models.vllm-8gb.yaml` it is **on for the `check` role** (since
-2026-11-30, an experiment), which needs `--reasoning-parser qwen3` in `serve_args:` so the
-reasoning stays out of the reply. To try it for another role: remove that role's
-`reasoning_effort: none`, change `version:`, rerun.
+with `reasoning_effort: none`, which every role has. To try thinking for a role: remove that
+line, add `--reasoning-parser qwen3` to `serve_args:` (keeps the reasoning out of the reply),
+change `version:`, rerun, and check it first with
+`docker compose -f infra/docker-compose.yml -f infra/docker-compose.gpu.yml --env-file .env exec api python -m scripts.try_role --role <role> -n 3`
+(it shows whether the reasoning is cut off). On the 8 GB card it was: the 4B thought 2,500–3,000
+tokens even for a one-line check (2026-11-30), so thinking is off there.
 
 ## 5. If something goes wrong
 
