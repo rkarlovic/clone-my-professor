@@ -1580,10 +1580,15 @@ Teams and Classroom (2026-11-18).**
   from all sets and reports): it adds only g07 "Is the final exam oral or written?" (answered in
   all three GPU runs). Only 17 stored questions are English, so tests add look-alike course
   questions ("first grade", "credit risk", "example", "class attendance tracker").
-  - **Found while replaying, not changed:** the Croatian `ocjen-` forwards a real course
+  - **Croatian `ocjen-` narrowed the same way (2026-11-30):** it forwarded a real course
     question of the gifted-children check set ("…kriterije za ocjenu produkata darovitih
-    učenika?"): in a course about teaching, grading pupils is course content. The same narrowing
-    as in English ("moja ocjena", "koju ocjenu ću dobiti") would fix it; to decide.
+    učenika?"; in a course about teaching, grading pupils is course content). Now only the
+    student's own grade: "moj- ocjen-", "ocjen- iz/na/za/u kolegij-/predmet-/ispit-/kolokvij-/
+    seminar-/zadać-/vježb-/predavanj-", "ocjen- ću/ćemo/dobiti/imam…", "dobiti/popraviti/
+    zaraditi … ocjen-", or the grade noun closing the question ("Kako se računa ocjena?",
+    "Kada ćemo znati ocjene?"; not "ocjenjivanje"). Replayed on all 381 stored questions: the
+    list forwards the 10 admin questions and nothing else (that course question is answered
+    again). Tests: 5 own-grade questions forward, 4 grading-as-content questions do not.
 - **Thinking for the `check` role (2026-11-30): tried and switched off again.** On the GPU PC
   the smoke test passed (7/7 cited, 3/3 forwarded), but every answer took 84–90 s instead of
   4–12 s. `scripts.try_role -n 3` (new: one request to a role, prints time, finish reason,

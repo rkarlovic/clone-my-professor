@@ -75,7 +75,17 @@ SCOPE_FORWARDS_AT_ONCE = {ForwardReason.admin}
 # GRADIVO.
 _CLASS_EN = r"(lectures?|class(es)?|labs?|seminars?|exercises|tutorials?|sessions?)"
 ADMIN_TERMS = re.compile(
-    r"\b(ocjen\w*|bodov\w*|kolokvij\w*|dvojk\w*|trojk\w*|četvork\w*|petic\w*|rok\w* za\b|"
+    # "ocjena" only as the student's own grade (2026-11-30): in a course about teaching, grading
+    # pupils is course content ("…kriterije za ocjenu produkata darovitih učenika?" was
+    # forwarded). Own = "moja ocjena", "ocjena iz kolegija/na ispitu", "ocjenu ću dobiti",
+    # "popraviti ocjenu", or the grade noun closing the question ("Kako se računa ocjena?").
+    r"\b(moj\w* (\w+ )?ocjen\w*|"
+    r"ocjen\w* (iz|na|za|u) (\w+ )?(kolegij|predmet|ispit|kolokvij|seminar|zada[ćc]|vje[žz]b|"
+    r"predavanj)\w*|"
+    r"ocjen\w* (ću|cu|ćemo|cemo|dobiti|dobijem|dobijemo|dobio|dobila|imam|imamo)\b|"
+    r"(dobit|dobiti|dobijem|dobijemo|dobio|dobila|zaraditi|popraviti|popravim) (\w+ )?ocjen\w*|"
+    r"ocjen[aeiu]?(?=\W*$)|"
+    r"bodov\w*|kolokvij\w*|dvojk\w*|trojk\w*|četvork\w*|petic\w*|rok\w* za\b|"
     r"rokov\w*|ispitn\w* rok\w*|datum\w* ispita|"
     # attendance, only next to a class word: "prisutnost" alone is also an element in a set,
     # "potpis" alone a method signature

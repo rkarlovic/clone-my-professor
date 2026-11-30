@@ -316,6 +316,9 @@ fixed, a 144-second answer now arrives in full.
 - **English questions about exams, deadlines and attendance now go straight to the teacher
   (2026-11-30)**, like the Croatian ones already did. "Is the final exam oral or written?" had
   been answered in every run. Tested on all stored questions: it catches only that one.
+- **The Croatian word for "grade" no longer sends course questions to the teacher
+  (2026-11-30).** It now only counts when the student asks about their own grade ("Koju ocjenu
+  ću dobiti?"), so a course about teaching can still explain how pupils are graded.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom
