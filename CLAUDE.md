@@ -1637,6 +1637,24 @@ Teams and Classroom (2026-11-18).**
     nearby page (t27 t30–t33 x03 x04 x06 x07 x13 i01 answered in all four runs). That is the
     4B's limit on this course; word lists cannot catch it.
 
+**Local Moodle with two courses (2026-11-30).** `infra/moodle/setup_cmp.php` now creates
+DAROV-DEMO "Rad s darovitom djecom (Moodle demo)" (teacher1) and STP-DEMO "Suvremene tehnike
+programiranja (Moodle demo)" (teacher2), student1 in both, each with the CMP activity; its
+output keeps the old keys (first course) and adds `courses`. `add_file.php` skips a file whose
+name the course already has, so a whole folder can be added again. Checked end to end on this
+laptop (dev stack, CPU, `CHECK_QUESTIONS=8`), with each subject's whole folder from `data/`
+added to its Moodle course (local Moodle data only, never git):
+- teacher2's first launch offered only "new course" (teacher1's course not listed), linked it,
+  turned sync on → draft with the Java PDF (945 pages, 758 chunks, 1,008 s with the parse
+  cached) → approved, published. The 20-minute poll took the gifted-children course's 12 new
+  files into a draft (526 pages, 377 chunks, 473 s; check 21/26 = 81 %) → published.
+- teacher1's API: only their course; the Java course 404.
+- student1 in the Java chat: "Što je enkapsulacija i zašto se koristi?" answered citing pages
+  44/171/… (~4 min on CPU); "Što je Renzullijev troprstenasti model darovitosti?" forwarded
+  `out_of_scope`, queued for the **Java** course only; the Java session got 403 on the
+  gifted-children chat. The same question launched from the gifted-children course was
+  answered from "6 Renzulli troprstenasta.pptx" (118 s).
+
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see
    above): chunk size settings; h11. Prompt variants only once the golden set can separate them. Slide 313 (outdated) is a content problem for the
@@ -1744,7 +1762,8 @@ MSYS_NO_PATHCONV=1 docker compose -f infra/docker-compose.dev.yml --env-file .en
 cd backend && uv run python -m scripts.lti_platform add --name "Moodle (dev)" --issuer http://127.0.0.1:8080 \
     --client-id <client_id> --auth-url http://127.0.0.1:8080/mod/lti/auth.php \
     --jwks-url http://127.0.0.1:8080/mod/lti/certs.php --deployment-id <deployment_id>
-#   then http://127.0.0.1:8080 as teacher1 / student1 and open "Asistent (CMP)" in the course
+#   two courses: DAROV-DEMO (teacher1) and STP-DEMO (teacher2), student1 in both; open
+#   http://127.0.0.1:8080 as one of them and "Asistent (CMP)" in the course
 #   setup_cmp.php also prints ws_token (material sync): put it in .env as MOODLE_WS_TOKEN
 #   (never in a file in git), then:
 cd backend && uv run python -m scripts.lti_platform ws --issuer http://127.0.0.1:8080 \

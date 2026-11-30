@@ -273,7 +273,7 @@ say "CMP is running: $SCHEME://$SITE_NAME"
 [ "$(get_env AUTH_MODE)" = dev ] && echo "    Sign in on the start page with any name (test sign-in, this computer only)."
 echo "    Admin page: $SCHEME://$SITE_NAME/#/admin  (key: ADMIN_TOKEN in .env)"
 if [ "$WITH_MOODLE" = 1 ]; then
-  echo "    Test Moodle: http://127.0.0.1:$MOODLE_PORT  users teacher1 / student1, password: MOODLE_TEST_PASSWORD in .env"
+  echo "    Test Moodle: http://127.0.0.1:$MOODLE_PORT  users teacher1, teacher2, student1, password: MOODLE_TEST_PASSWORD in .env"
   echo "    Open the course 'Rad s darovitom djecom (Moodle demo)' and the activity 'Asistent (CMP)'."
 fi
 if [ "$TRACING" = 1 ]; then

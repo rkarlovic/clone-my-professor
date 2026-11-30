@@ -4,7 +4,8 @@
 //
 //   php add_file.php <course shortname> <path inside the container> [hidden]
 //
-// "hidden" adds it hidden from students (CMP must not take it).
+// "hidden" adds it hidden from students (CMP must not take it). A file whose name the course
+// already has is skipped, so a whole folder can be added again safely.
 
 define('CLI_SCRIPT', true);
 require('/var/www/html/config.php');
@@ -21,6 +22,12 @@ $admin = get_admin();
 \core\session\manager::set_user($admin);
 $course = $DB->get_record('course', ['shortname' => $shortname], '*', MUST_EXIST);
 $name = basename($path);
+foreach (get_coursemodules_in_course('resource', $course->id) as $existing) {
+    if ($existing->name === pathinfo($name, PATHINFO_FILENAME)) {
+        echo "skipped $name: the course already has it\n";
+        exit(0);
+    }
+}
 
 $draft = file_get_unused_draft_itemid();
 get_file_storage()->create_file_from_pathname([

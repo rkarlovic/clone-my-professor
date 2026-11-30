@@ -325,6 +325,10 @@ fixed, a 144-second answer now arrives in full.
   every run with the small model). The main weak spot is unchanged: on the gifted-children
   course about half of the questions the slides don't cover still get an answer stretched from
   a nearby page.
+- **The test Moodle now has both subjects (2026-11-30)**, each with its own teacher and one
+  student in both. Tried end to end: each teacher sees only their own course, and a question
+  about gifted children asked in the Java course goes to the Java teacher instead of being
+  answered, while the same question in the gifted-children course is answered from its slides.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom
@@ -472,7 +476,7 @@ the images, starts the containers (vLLM as well when `nvidia-smi` finds a GPU), 
 models named in the active models file and waits for `/health`. Then open
 <http://localhost>; on this computer you sign in with any name (test sign-in). The admin page
 is `http://localhost/#/admin` (key: `ADMIN_TOKEN` in `.env`). With `-WithMoodle` the test
-Moodle is at <http://127.0.0.1:8080> (`CMP_MOODLE_PORT`), users `teacher1` / `student1`,
+Moodle is at <http://127.0.0.1:8080> (`CMP_MOODLE_PORT`) with two courses: users `teacher1` (gifted children), `teacher2` (Java), `student1` (both),
 password `MOODLE_TEST_PASSWORD` in `.env`.
 
 On a server, pass its host name (`-Site cmp.example.hr` / `--site cmp.example.hr`): CMP then

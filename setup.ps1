@@ -363,7 +363,7 @@ Say "CMP is running: ${scheme}://$siteName"
 if ((Get-EnvValue "AUTH_MODE") -eq "dev") { Write-Host "    Sign in on the start page with any name (test sign-in, this computer only)." }
 Write-Host "    Admin page: ${scheme}://$siteName/#/admin  (key: ADMIN_TOKEN in .env)"
 if ($WithMoodle) {
-    Write-Host "    Test Moodle: http://127.0.0.1:$moodlePort  users teacher1 / student1, password: MOODLE_TEST_PASSWORD in .env"
+    Write-Host "    Test Moodle: http://127.0.0.1:$moodlePort  users teacher1, teacher2, student1, password: MOODLE_TEST_PASSWORD in .env"
     Write-Host "    Open the course 'Rad s darovitom djecom (Moodle demo)' and the activity 'Asistent (CMP)'."
 }
 if ($tracing) {

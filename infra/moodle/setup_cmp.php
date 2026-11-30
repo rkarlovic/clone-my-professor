@@ -1,6 +1,7 @@
 <?php
 // Dev only: register CMP as an LTI 1.3 tool in the local Moodle and create a test course with
-// a teacher, a student and a CMP activity. Safe to run again (reuses what exists).
+// two test courses (teacher1 / teacher2, student1 in both) with a CMP activity each. Safe to
+// run again (reuses what exists).
 //
 //   docker compose -f infra/docker-compose.dev.yml --env-file .env --profile moodle \
 //       exec -u www-data moodle php /opt/cmp/setup_cmp.php
@@ -77,48 +78,57 @@ function cmp_user(string $username, string $first, string $last, string $passwor
         'mnethostid' => $CFG->mnet_localhost_id,
     ], true);
 }
-$teacherid = cmp_user('teacher1', 'Test', 'Nastavnik', $password);
-$studentid = cmp_user('student1', 'Test', 'Student', $password);
+$teacher1 = cmp_user('teacher1', 'Test', 'Nastavnik', $password);
+$teacher2 = cmp_user('teacher2', 'Test', 'Nastavnik 2', $password);
+$student1 = cmp_user('student1', 'Test', 'Student', $password);
 
-// 3. A course with both enrolled.
-$course = $DB->get_record('course', ['shortname' => 'DAROV-DEMO']);
-if (!$course) {
-    $course = create_course((object)[
-        'fullname' => 'Rad s darovitom djecom (Moodle demo)',
-        'shortname' => 'DAROV-DEMO',
-        'category' => 1,
-    ]);
-}
-$manual = enrol_get_plugin('manual');
-$instance = $DB->get_record('enrol', ['courseid' => $course->id, 'enrol' => 'manual'], '*', MUST_EXIST);
-$manual->enrol_user($instance, $teacherid, $DB->get_field('role', 'id', ['shortname' => 'editingteacher']));
-$manual->enrol_user($instance, $studentid, $DB->get_field('role', 'id', ['shortname' => 'student']));
-
-// 4. The CMP activity in the course.
-$cmid = null;
-foreach (get_coursemodules_in_course('lti', $course->id) as $existing) {
-    if ($existing->name === 'Asistent (CMP)') {
-        $cmid = $existing->id;
+// 3. Two courses, each with its own teacher; student1 takes both (subjects must never mix,
+//    and one teacher must never see the other's course). Each has the CMP activity.
+function cmp_course(string $shortname, string $fullname, int $teacherid, int $studentid, int $typeid): array {
+    global $DB;
+    $course = $DB->get_record('course', ['shortname' => $shortname]);
+    if (!$course) {
+        $course = create_course((object)[
+            'fullname' => $fullname,
+            'shortname' => $shortname,
+            'category' => 1,
+        ]);
     }
+    $manual = enrol_get_plugin('manual');
+    $instance = $DB->get_record('enrol', ['courseid' => $course->id, 'enrol' => 'manual'], '*', MUST_EXIST);
+    $manual->enrol_user($instance, $teacherid, $DB->get_field('role', 'id', ['shortname' => 'editingteacher']));
+    $manual->enrol_user($instance, $studentid, $DB->get_field('role', 'id', ['shortname' => 'student']));
+
+    $cmid = null;
+    foreach (get_coursemodules_in_course('lti', $course->id) as $existing) {
+        if ($existing->name === 'Asistent (CMP)') {
+            $cmid = $existing->id;
+        }
+    }
+    if (!$cmid) {
+        $info = create_module((object)[
+            'modulename' => 'lti',
+            'course' => $course->id,
+            'section' => 0,
+            'visible' => 1,
+            'name' => 'Asistent (CMP)',
+            'introeditor' => ['text' => '', 'format' => FORMAT_HTML, 'itemid' => 0],
+            'typeid' => $typeid,
+            'toolurl' => '',
+            'launchcontainer' => LTI_LAUNCH_CONTAINER_REPLACE_MOODLE_WINDOW,
+            'instructorchoicesendname' => 0,
+            'instructorchoicesendemailaddr' => 0,
+            'instructorchoiceacceptgrades' => 0,
+            'grade' => 0,
+        ]);
+        $cmid = $info->coursemodule;
+    }
+    return [$course, $cmid];
 }
-if (!$cmid) {
-    $info = create_module((object)[
-        'modulename' => 'lti',
-        'course' => $course->id,
-        'section' => 0,
-        'visible' => 1,
-        'name' => 'Asistent (CMP)',
-        'introeditor' => ['text' => '', 'format' => FORMAT_HTML, 'itemid' => 0],
-        'typeid' => $type->id,
-        'toolurl' => '',
-        'launchcontainer' => LTI_LAUNCH_CONTAINER_REPLACE_MOODLE_WINDOW,
-        'instructorchoicesendname' => 0,
-        'instructorchoicesendemailaddr' => 0,
-        'instructorchoiceacceptgrades' => 0,
-        'grade' => 0,
-    ]);
-    $cmid = $info->coursemodule;
-}
+[$course, $cmid] = cmp_course('DAROV-DEMO', 'Rad s darovitom djecom (Moodle demo)',
+    $teacher1, $student1, (int)$type->id);
+[$course2, $cmid2] = cmp_course('STP-DEMO', 'Suvremene tehnike programiranja (Moodle demo)',
+    $teacher2, $student1, (int)$type->id);
 
 // 5. Material sync (Web Services): a dedicated user that may only read course contents and
 //    download files, through a service with one function. Least privilege: no editing rights,
@@ -172,4 +182,10 @@ echo json_encode([
     'jwks_url' => $CFG->wwwroot . '/mod/lti/certs.php',
     'course_id' => (int)$course->id,
     'activity_url' => $CFG->wwwroot . '/mod/lti/view.php?id=' . $cmid,
-], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+    'courses' => [
+        ['shortname' => 'DAROV-DEMO', 'teacher' => 'teacher1', 'course_id' => (int)$course->id,
+         'activity_url' => $CFG->wwwroot . '/mod/lti/view.php?id=' . $cmid],
+        ['shortname' => 'STP-DEMO', 'teacher' => 'teacher2', 'course_id' => (int)$course2->id,
+         'activity_url' => $CFG->wwwroot . '/mod/lti/view.php?id=' . $cmid2],
+    ],
+],JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
