@@ -304,6 +304,11 @@ fixed, a 144-second answer now arrives in full.
 - **Those refusal wordings are now recognised (2026-11-30).** Tested on all 1,089 stored
   answers that reached a student: three more now go to the teacher, all of them questions that
   should, and no good answer is lost.
+- **Benchmark with both fixes (2026-11-30):** 312 of 331 good questions answered, 42 of 60
+  must-forward questions sent to the teacher (39 last time). The new wording caught the case it
+  was meant for; the rest of the movement is the small model answering a little differently
+  each run. Still open: one English exam question gets answered every time, and answers
+  stretched from a nearby page on the gifted-children course.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom

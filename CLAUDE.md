@@ -1551,7 +1551,26 @@ Teams and Classroom (2026-11-18).**
       eksplicitno opisana", and the 11-17 i05 Italian answer via "nije eksplicitno navedeno"),
       **no good answer lost**. x02 stays answered (its refusal is not in the first sentence
       and ODGOVARA=NE alone does not forward). Tests for both new wordings and for look-alike
-      answers ("ne mogu se nasljeđivati…"). Not yet confirmed by a new GPU benchmark.
+      answers ("ne mogu se nasljeđivati…").
+  - **Full benchmark with both fixes (2026-11-30)**, same models and versions, 391 questions
+    in **87 min 41 s**: good questions answered **312 of 331** (as on 11-26), must-forward
+    **42 of 60** (11-24: 45, 11-26: 39). Java 18/18 must-forward in all three runs; gifted
+    teacher set 15 → 11 → 14 of 28.
+    - The new wordings did what the replay said: **t34 forwarded** by "nije eksplicitno
+      opisana" (the old list would have let it through), **no good answer lost to them**.
+    - Everything else that moved is **run-to-run variance of the 4B** (temperature 0.2 for
+      `answer`; the `check` verdicts change between runs too). Good questions lost compared
+      with 11-26: Java check c036, c047, c051 (PROTURJEČI=DA; c036 is the O(n) outside
+      knowledge, a correct catch), c017 (mostly a refusal, old list too), c041, c055 (still
+      no citation after the retry), t37 and gifted c005, c034 (`NE_ZNAM` / no source); gained
+      elsewhere. Must-forward newly caught: t54 (PROTURJEČI), i05 (no source); g12 ("pjesmu
+      o moru") answered again, this time not as a refusal but as advice on writing a poem
+      with the course's word games.
+    - **g07 "Is the final exam oral or written?" answered in all three runs** (from the pages
+      on adapted exams): the one rule 2 failure that repeats every time. `ADMIN_TERMS` is
+      Croatian only.
+    - The remaining must-forward misses are answers stretched from a nearby page (the 13–17
+      handbook-only questions of the gifted teacher set); word lists cannot catch those.
 
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see
