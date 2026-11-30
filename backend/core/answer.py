@@ -87,10 +87,16 @@ ADMIN_TERMS = re.compile(
 # the citation check alone would let it through. Both parts are required, so a normal answer
 # like "Konstruktor ne sadrži povratni tip" does not match. Croatian, like ADMIN_TERMS.
 _REFUSAL_SOURCE = re.compile(r"\b(izvor\w*|materijal\w*)", re.IGNORECASE)
+# One word may stand between "nije" and the participle ("nije eksplicitno opisana"), and a
+# first-person refusal counts ("pjesmu ne mogu napisati jer izvori…"): both reached students on
+# the 8 GB GPU run of 2026-11-26. Replayed on 1,089 stored answers: 3 more forwarded, all
+# must-forward questions, no good answer.
 _REFUSAL_VERB = re.compile(
     r"\b(ne nalazi\w*|ne nalazim|ne sadrž\w*|ne pokriva\w*|ne spominj\w*|ne objašnjava\w*|"
-    r"ne opisuj\w*|ne navod\w*|(nije|nisu) (opisan\w*|objašnjen\w*)|"
-    r"nema\w* (informacij\w*|odgovor\w*|opis\w*))",
+    r"ne opisuj\w*|ne navod\w*|"
+    r"(nije|nisu) (\w+ )?(opisan\w*|objašnjen\w*|naveden\w*|spomenut\w*)|"
+    r"nema\w* (informacij\w*|odgovor\w*|opis\w*)|"
+    r"ne mogu (\w+ )?(napisati|odgovoriti|dati|pronaći|reći|objasniti))",
     re.IGNORECASE,
 )
 MAX_SOURCE_CHARS = 4000  # per source; a parent section can be several slides long

@@ -1543,9 +1543,15 @@ Teams and Classroom (2026-11-18).**
       with "nije eksplicitno opisana" (an adverb the list's "nije opisan-" does not allow);
       s05 answers one sentence and says the rest (Piaget's stages) is not covered, with
       ODGOVARA=DA. t06 is the borderline label noted for the teacher.
-    - Not done yet: closing the refusal-word gaps ("nije <word> opisan-", "ne mogu napisati /
-      odgovoriti") would forward g12, t34 and likely x02; to be replayed on every stored
-      answer (both GPU runs and the laptop runs) before it goes in.
+    - **Refusal-word gaps closed (2026-11-30):** `_REFUSAL_VERB` now allows one word between
+      "nije/nisu" and the participle, adds "naveden-" / "spomenut-", and a first-person "ne
+      mogu (…) napisati / odgovoriti / dati / pronaći / reći / objasniti". Replayed on every
+      stored answer that reached a student (**1,089 answers**, 36 reports: both GPU runs and
+      every laptop run): **3 more forwarded, all must-forward** (g12 poem, t34 "nije
+      eksplicitno opisana", and the 11-17 i05 Italian answer via "nije eksplicitno navedeno"),
+      **no good answer lost**. x02 stays answered (its refusal is not in the first sentence
+      and ODGOVARA=NE alone does not forward). Tests for both new wordings and for look-alike
+      answers ("ne mogu se nasljeđivati…"). Not yet confirmed by a new GPU benchmark.
 
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see

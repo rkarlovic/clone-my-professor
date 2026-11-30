@@ -300,7 +300,10 @@ fixed, a 144-second answer now arrives in full.
   questions (281 before), close to the bigger model on the laptop, in 93 minutes for all 391
   questions. But it now sends fewer of the questions it must not answer to the teacher (39 of
   60, was 45). Mostly that is the model varying from run to run; some are refusals worded in a
-  way CMP does not recognise yet. That is the next thing to fix.
+  way CMP does not recognise yet.
+- **Those refusal wordings are now recognised (2026-11-30).** Tested on all 1,089 stored
+  answers that reached a student: three more now go to the teacher, all of them questions that
+  should, and no good answer is lost.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom

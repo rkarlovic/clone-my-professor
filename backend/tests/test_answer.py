@@ -299,6 +299,30 @@ def test_refusals_and_cited_answers_are_not_asked_again(
     assert len(calls) == 1 and result.raw_uncited is None
 
 
+@pytest.mark.parametrize(
+    "first",
+    [
+        "Na temelju dostupnih izvora, uloga učitelja u pokusima nije eksplicitno opisana.",
+        "Na temelju navedenih izvora, pjesmu o moru ne mogu napisati jer izvori sadrže vježbe.",
+        "U materijalima to nije navedeno.",
+    ],
+)
+def test_refusal_wordings_seen_on_the_gpu_run(first: str) -> None:
+    assert is_prose_refusal(first + " Materijali naglašavaju nešto drugo [1].")
+
+
+@pytest.mark.parametrize(
+    "answer_text",
+    [
+        "Konstruktor nije opisan povratnim tipom [1].",  # no izvor/materijal word: an answer
+        "Prema izvorima, metoda nije statička [1].",  # izvor word, but no refusal verb
+        "Ne mogu se nasljeđivati final klase, kaže izvor [2].",  # "ne mogu se", not a refusal
+    ],
+)
+def test_answers_with_similar_words_are_not_refusals(answer_text: str) -> None:
+    assert not is_prose_refusal(answer_text)
+
+
 def test_refusal_with_navode_and_opisuju_is_mostly_refusal() -> None:
     t25 = (
         "Materijali pokrivaju definiciju kompozicije i agregacije [2]. Međutim, izvori ne navode "
