@@ -1571,6 +1571,19 @@ Teams and Classroom (2026-11-18).**
       Croatian only.
     - The remaining must-forward misses are answers stretched from a nearby page (the 13–17
       handbook-only questions of the gifted teacher set); word lists cannot catch those.
+- **English admin words (2026-11-30):** `ADMIN_TERMS` now also has English words for the
+  student's own course business: exam(s), midterm, retake/resit, ECTS, deadline, due date, "how
+  many / enough points", "points to/for/needed", "pass the course/exam", attendance only with a
+  class word or "mandatory/required", and "grade" only as the student's own ("my grade", "what
+  grade will I", "passing grade"): a course on assessment explains "how final grades are
+  calculated", which a first version forwarded. Replayed on every stored question (381 distinct
+  from all sets and reports): it adds only g07 "Is the final exam oral or written?" (answered in
+  all three GPU runs). Only 17 stored questions are English, so tests add look-alike course
+  questions ("first grade", "credit risk", "example", "class attendance tracker").
+  - **Found while replaying, not changed:** the Croatian `ocjen-` forwards a real course
+    question of the gifted-children check set ("…kriterije za ocjenu produkata darovitih
+    učenika?"): in a course about teaching, grading pupils is course content. The same narrowing
+    as in English ("moja ocjena", "koju ocjenu ću dobiti") would fix it; to decide.
 - **Thinking for the `check` role (2026-11-30): tried and switched off again.** On the GPU PC
   the smoke test passed (7/7 cited, 3/3 forwarded), but every answer took 84–90 s instead of
   4–12 s. `scripts.try_role -n 3` (new: one request to a role, prints time, finish reason,

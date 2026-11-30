@@ -70,8 +70,10 @@ SCOPE_LABELS = {"GRADIVO": None, "ADMIN": ForwardReason.admin, "DRUGO": ForwardR
 SCOPE_FORWARDS_AT_ONCE = {ForwardReason.admin}
 # Safety net for rule 2, independent of the model: words that in a student's question mean
 # grades, points or deadlines. Kept to unmistakable ones (not "ispit", "upis", "prolaz", which
-# are also programming words). Croatian, the platform language; other languages add theirs.
-# On the first subject the 4B labelled "Koliko bodova trebam skupiti za četvorku?" GRADIVO.
+# are also programming words). Croatian, the platform language, and English; other languages
+# add theirs. On the first subject the 4B labelled "Koliko bodova trebam skupiti za četvorku?"
+# GRADIVO.
+_CLASS_EN = r"(lectures?|class(es)?|labs?|seminars?|exercises|tutorials?|sessions?)"
 ADMIN_TERMS = re.compile(
     r"\b(ocjen\w*|bodov\w*|kolokvij\w*|dvojk\w*|trojk\w*|četvork\w*|petic\w*|rok\w* za\b|"
     r"rokov\w*|ispitn\w* rok\w*|datum\w* ispita|"
@@ -79,7 +81,19 @@ ADMIN_TERMS = re.compile(
     # "potpis" alone a method signature
     r"(dolaz|prisutn|izost)\w* (na|s|sa) (\w+ )?(predavanj|vje[žz]b|nastav|seminar)\w*|"
     r"(predavanj|vje[žz]b|nastav)\w* (je |su )?obavez\w*|obavez\w* (dolaz|prisutn)\w*|"
-    r"(dobi\w*|dati|daje\w*) potpis\w*)",
+    r"(dobi\w*|dati|daje\w*) potpis\w*|"
+    # English (2026-11-30): "Is the final exam oral or written?" was answered in all three GPU
+    # runs. Kept to the student's own course business: "grade" only as their grade (a course on
+    # assessment explains how grades are calculated), "credit" only as ECTS, attendance only
+    # with a class word. Replayed on all 391 stored questions: only that question matches.
+    r"exams?|examinations?|midterms?|final tests?|retakes?|resits?|ects|"
+    r"my (final )?grades?|passing grades?|what grade (do|will|did|can) (i|we)|"
+    r"(i|we) (get|got|need|receive)( a| the)?( good| better| passing| final)? grades?|"
+    r"deadlines?|due dates?|(how many|enough) points|points? (to|for|needed)|"
+    r"pass(ing)? (the |this )?(course|class|subject|exam)|"
+    rf"attend\w* (the |all |every )?{_CLASS_EN}|absen\w* from (the )?{_CLASS_EN}|"
+    rf"attendance (is |at |in |for )?(mandatory|compulsory|required|obligatory|{_CLASS_EN})|"
+    rf"{_CLASS_EN} (are |is )?(mandatory|compulsory|obligatory))\b",
     re.IGNORECASE,
 )
 # A refusal written as prose instead of NE_ZNAM: the first sentence says the sources do not

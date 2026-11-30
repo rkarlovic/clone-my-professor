@@ -313,6 +313,9 @@ fixed, a 144-second answer now arrives in full.
   Even on the simplest example it thought for over a minute and was cut off before giving a
   verdict two times out of three, which would let answers through unchecked. Switched off
   again; the setup is back to the one measured above.
+- **English questions about exams, deadlines and attendance now go straight to the teacher
+  (2026-11-30)**, like the Croatian ones already did. "Is the final exam oral or written?" had
+  been answered in every run. Tested on all stored questions: it catches only that one.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom

@@ -117,6 +117,13 @@ def test_answer_prompt_formats() -> None:
         "Mogu li dobiti potpis ako sam izostao s tri predavanja?",
         "Je li prisutnost na predavanjima obavezna?",
         "Jesu li vježbe obavezne?",
+        "Is the final exam oral or written?",
+        "When is the deadline for the seminar paper?",
+        "How many points do I need to pass the course?",
+        "Is attendance mandatory?",
+        "Do I have to attend the lectures?",
+        "What grade will I get if I miss the midterm?",
+        "How many ECTS is this course?",
     ],
 )
 def test_admin_terms_forward_without_the_model(monkeypatch: pytest.MonkeyPatch, question) -> None:
@@ -137,6 +144,13 @@ def test_admin_terms_forward_without_the_model(monkeypatch: pytest.MonkeyPatch, 
         "Kako provjeriti prisutnost elementa u skupu?",
         "Što je potpis metode?",
         "Što se dogodi kad dolazi do iznimke na kraju metode?",
+        # English course questions with look-alike words
+        "How are final grades calculated from percentage scores?",
+        "What do gifted children in the first grade need?",
+        "Can you give me an example of polymorphism?",
+        "What is credit risk in banking?",
+        "How does the class attendance tracker example use a HashMap?",
+        "Which points does the lecture make about encapsulation?",
     ],
 )
 def test_programming_words_are_not_admin_terms(question) -> None:
