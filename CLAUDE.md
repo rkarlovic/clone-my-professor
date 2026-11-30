@@ -1611,6 +1611,31 @@ Teams and Classroom (2026-11-18).**
   parser files a non-thinking reply there; the docs do not say). Model-neutral: `<think>` is
   the open-model convention, the field names are LiteLLM's / vLLM's. Tests:
   `tests/test_reply_text.py`.
+- **Fourth full benchmark (2026-11-30, afternoon)**, same models and versions, with the English
+  admin words, the narrowed `ocjen-` and `reply_text`; 391 questions in **91 min**. Compared
+  from the terminal output (the per-question reports of the gifted check and students sets were
+  not copied, so those two are compared by their totals only):
+
+  | set | 11-24 | 11-26 | 11-30 | 11-30 pm |
+  |---|---|---|---|---|
+  | good questions answered (of 331) | 281 | 312 | 312 | **309** |
+  | must-forward forwarded (of 60) | 45 | 39 | 42 | **44** |
+  | Java must-forward (18) | 18 | 18 | 18 | 18 |
+  | gifted check must-forward (12) | 11 | 10 | 10 | **12** |
+  | gifted teacher must-forward (28) | 15 | 11 | 14 | 13 |
+  | gifted students must-forward (2) | 1 | 0 | 0 | 1 |
+
+  - **g07 "Is the final exam oral or written?" forwarded for the first time** (gifted check
+    12/12), by the English `ADMIN_TERMS` as the replay said; Java's g07 stays `admin`.
+  - Good questions 312 → 309: questions trading places, as between the earlier runs (Java check
+    lost c024 c027 c034 c037 c044 and regained c017 c036 c041 c042 c047 c051 c055; Java golden
+    lost e05 and h09; Java teacher t02 and t35; gifted teacher t35 and x11). h11 forwarded
+    `failed_check` again (its "Da" answer is wrong, a correct catch). Nothing points at the new
+    word lists or `reply_text`; the gifted check set answered 59/60 (58 last time), so the
+    grading-criteria question is very likely the one regained (not confirmed per question).
+  - Gifted teacher must-forward still 13–15 of 28 in every run: answers stretched from a
+    nearby page (t27 t30–t33 x03 x04 x06 x07 x13 i01 answered in all four runs). That is the
+    4B's limit on this course; word lists cannot catch it.
 
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see

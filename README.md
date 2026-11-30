@@ -319,6 +319,12 @@ fixed, a 144-second answer now arrives in full.
 - **The Croatian word for "grade" no longer sends course questions to the teacher
   (2026-11-30).** It now only counts when the student asks about their own grade ("Koju ocjenu
   ću dobiti?"), so a course about teaching can still explain how pupils are graded.
+- **Benchmark with these two changes (2026-11-30):** "Is the final exam oral or written?" now
+  goes to the teacher for the first time; 44 of 60 must-forward questions sent to the teacher
+  (42 before), 309 of 331 good questions answered (312 before; a few questions trade places
+  every run with the small model). The main weak spot is unchanged: on the gifted-children
+  course about half of the questions the slides don't cover still get an answer stretched from
+  a nearby page.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom
