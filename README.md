@@ -295,8 +295,12 @@ fixed, a 144-second answer now arrives in full.
 - **Why the small model lost good answers (2026-11-26):** in 38 of the 50 good questions it
   sent to the teacher, it had written a sensible answer but forgot the source numbers, and CMP
   never shows an answer without sources. Now CMP asks the model once more to add them; the
-  answer is still checked as before. The next benchmark on the GPU PC shows how much that
-  brings back.
+  answer is still checked as before.
+- **Benchmark with that fix (2026-11-26):** the small model now answers 312 of 331 good
+  questions (281 before), close to the bigger model on the laptop, in 93 minutes for all 391
+  questions. But it now sends fewer of the questions it must not answer to the teacher (39 of
+  60, was 45). Mostly that is the model varying from run to run; some are refusals worded in a
+  way CMP does not recognise yet. That is the next thing to fix.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom

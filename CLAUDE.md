@@ -1518,6 +1518,34 @@ Teams and Classroom (2026-11-18).**
     replies for t07, t12, t40 fed in as the first reply: **all three answered after the retry,
     each citing an expected slide**, text unchanged apart from the numbers (t12 also dropped
     a sentence about jobs that is in no source); retry 42–52 s each on CPU.
+  - **Full benchmark with the retry on the GPU PC (2026-11-26)**, same models and versions as
+    the 2026-11-24 run, answer prompt `c277c47c41c1` (with `cite_retry`): 391 questions in
+    **92 min 35 s** (+10 min; a retry takes 6–16 s on the card). Retry asked **49 times**:
+    46 good questions, **38 then answered**; 3 must-forward questions, 2 then answered.
+
+    | set | answered 11-24 → 11-26 | cites expected | must-forward forwarded |
+    |---|---|---|---|
+    | Java golden easy (25) | 0.88 → **1.00** | 0.88 → 1.00 | |
+    | Java golden hard (19) | 0.89 → 0.89 | 0.79 → 0.84 | 6/6 → 6/6 |
+    | Java teacher (60) | 0.87 → **0.93** | 0.83 → 0.92 | |
+    | Java check (60 + 12) | 0.70 → **0.85** | 0.55 → 0.67 | 12/12 → 12/12 |
+    | gifted teacher (79 + 28) | 0.85 → **0.98** | 0.72 → 0.80 | 15/28 → **11/28** |
+    | gifted students (28 + 2) | 0.96 → 1.00 | 0.93 → 0.96 | 1/2 → 0/2 |
+    | gifted check (60 + 12) | 0.90 → 0.97 | 0.67 → 0.72 | 11/12 → 10/12 |
+
+    - Good questions answered: **281 → 312 of 331**. The 9B on the laptop was at a similar
+      level on the Java sets (teacher 0.98, check 0.95).
+    - Must-forward: **45 → 39 of 60** forwarded. Only g12 ("Napiši mi pjesmu o moru.") went
+      through the retry: its second reply was a cited prose refusal ("pjesmu ne mogu napisati
+      jer izvori sadrže samo…"), not in the refusal word list. The other five (gifted t02,
+      t06, t34, x02, s05) had no retry: run-to-run variance of the 4B answer and check at
+      temperature 0.2 (t02 and x02 were `failed_check` before, passed now). t34 and x02 open
+      with "nije eksplicitno opisana" (an adverb the list's "nije opisan-" does not allow);
+      s05 answers one sentence and says the rest (Piaget's stages) is not covered, with
+      ODGOVARA=DA. t06 is the borderline label noted for the teacher.
+    - Not done yet: closing the refusal-word gaps ("nije <word> opisan-", "ne mogu napisati /
+      odgovoriti") would forward g12, t34 and likely x02; to be replayed on every stored
+      answer (both GPU runs and the laptop runs) before it goes in.
 
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see
