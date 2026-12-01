@@ -1656,6 +1656,12 @@ added to its Moodle course (local Moodle data only, never git):
   `out_of_scope`, queued for the **Java** course only; the Java session got 403 on the
   gifted-children chat. The same question launched from the gifted-children course was
   answered from "6 Renzulli troprstenasta.pptx" (118 s).
+- Follow-ups found by trying it (2026-12-01): both activities now open **embedded** in the
+  Moodle page (`setup_cmp.php` sets the tool and every CMP activity to embed, also existing
+  ones; the Java one replaced the Moodle window). Answers showed the model's Markdown as text
+  ("**Object**") and adjacent markers "[2][4]" as one number "24": `frontend/src/citations.tsx`
+  now renders **bold**, *italics* and `code` (as React elements, never HTML; markers inside
+  bold still work) and joins markers in a row into one group "2,4". Frontend tests 25.
 
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see

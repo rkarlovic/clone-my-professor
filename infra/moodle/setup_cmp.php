@@ -38,7 +38,7 @@ if (!$type) {
     $config->lti_initiatelogin = "$cmp/api/lti/login";
     $config->lti_redirectionuris = "$cmp/api/lti/launch";
     $config->lti_coursevisible = LTI_COURSEVISIBLE_ACTIVITYCHOOSER;
-    $config->lti_launchcontainer = LTI_LAUNCH_CONTAINER_REPLACE_MOODLE_WINDOW;
+    $config->lti_launchcontainer = LTI_LAUNCH_CONTAINER_EMBED;  // the chat inside the Moodle page
     $config->lti_sendname = LTI_SETTING_NEVER;        // rule 9: no names
     $config->lti_sendemailaddr = LTI_SETTING_NEVER;   // rule 9: no e-mails
     $config->lti_acceptgrades = LTI_SETTING_NEVER;    // rule 7: CMP does not grade
@@ -59,6 +59,8 @@ if (!$type) {
     }
     $DB->set_field('lti_types', 'baseurl', "$cmp/api/lti/launch", ['id' => $type->id]);
     $DB->set_field('lti_types', 'tooldomain', parse_url($cmp, PHP_URL_HOST), ['id' => $type->id]);
+    $DB->set_field('lti_types_config', 'value', LTI_LAUNCH_CONTAINER_EMBED,
+        ['typeid' => $type->id, 'name' => 'launchcontainer']);
 }
 
 // 2. Test users (passwords from .env).
@@ -115,13 +117,17 @@ function cmp_course(string $shortname, string $fullname, int $teacherid, int $st
             'introeditor' => ['text' => '', 'format' => FORMAT_HTML, 'itemid' => 0],
             'typeid' => $typeid,
             'toolurl' => '',
-            'launchcontainer' => LTI_LAUNCH_CONTAINER_REPLACE_MOODLE_WINDOW,
+            'launchcontainer' => LTI_LAUNCH_CONTAINER_EMBED,
             'instructorchoicesendname' => 0,
             'instructorchoicesendemailaddr' => 0,
             'instructorchoiceacceptgrades' => 0,
             'grade' => 0,
         ]);
         $cmid = $info->coursemodule;
+    } else {
+        // Activities made by older versions of this script replaced the Moodle window.
+        $ltiid = $DB->get_field('course_modules', 'instance', ['id' => $cmid]);
+        $DB->set_field('lti', 'launchcontainer', LTI_LAUNCH_CONTAINER_EMBED, ['id' => $ltiid]);
     }
     return [$course, $cmid];
 }

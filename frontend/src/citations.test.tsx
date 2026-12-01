@@ -18,3 +18,31 @@ test("markers become source buttons; unknown numbers are dropped", () => {
   expect(screen.queryByText(/\[9\]/)).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "izvor 9" })).not.toBeInTheDocument();
 });
+
+test("markers in a row form one group, so [2][4] does not read as 24", () => {
+  const { container } = render(
+    <p>{withCitations("Klasa Object [1][2]. Opet [2] [1].", cites, "m")}</p>,
+  );
+  const groups = container.querySelectorAll("sup.cite");
+  expect(groups).toHaveLength(2);
+  expect(groups[0].textContent).toBe("1,2");
+  expect(groups[1].textContent).toBe("2,1");
+});
+
+test("bold, italics and code are formatted, never parsed as HTML", () => {
+  const { container } = render(
+    <p>{withCitations("Je **Object** [1], *naslijeđe* i `extends`; 2 * 3 i <b>x</b>.", cites, "m")}</p>,
+  );
+  expect(container.querySelector("strong")?.textContent).toBe("Object");
+  expect(container.querySelector("em")?.textContent).toBe("naslijeđe");
+  expect(container.querySelector("code")?.textContent).toBe("extends");
+  expect(container.textContent).not.toContain("**");
+  expect(container.textContent).toContain("2 * 3");
+  expect(container.querySelector("b")).toBeNull();
+  expect(screen.getByRole("button", { name: "izvor 1" })).toBeInTheDocument();
+});
+
+test("a marker inside bold still becomes a source button", () => {
+  const { container } = render(<p>{withCitations("**Object [2]** je korijen.", cites, "m")}</p>);
+  expect(container.querySelector("strong button")?.getAttribute("aria-label")).toBe("izvor 2");
+});
