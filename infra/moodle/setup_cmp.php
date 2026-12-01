@@ -69,16 +69,20 @@ function cmp_user(string $username, string $first, string $last, string $passwor
     if ($u = $DB->get_record('user', ['username' => $username])) {
         return (int)$u->id;
     }
-    return (int)user_create_user((object)[
+    $id = (int)user_create_user((object)[
         'username' => $username,
-        'password' => $password,
+        'password' => '',
         'firstname' => $first,
         'lastname' => $last,
         'email' => "$username@moodle.test",
         'auth' => 'manual',
         'confirmed' => 1,
         'mnethostid' => $CFG->mnet_localhost_id,
-    ], true);
+    ], false);
+    // Set the password directly: test users may have a simple one (e.g. 123), which Moodle's
+    // password policy would refuse when the user is created with it.
+    update_internal_user_password($DB->get_record('user', ['id' => $id], '*', MUST_EXIST), $password);
+    return $id;
 }
 $teacher1 = cmp_user('teacher1', 'Test', 'Nastavnik', $password);
 $teacher2 = cmp_user('teacher2', 'Test', 'Nastavnik 2', $password);
