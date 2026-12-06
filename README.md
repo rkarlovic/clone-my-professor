@@ -329,6 +329,11 @@ fixed, a 144-second answer now arrives in full.
   student in both. Tried end to end: each teacher sees only their own course, and a question
   about gifted children asked in the Java course goes to the Java teacher instead of being
   answered, while the same question in the gifted-children course is answered from its slides.
+- **Backups (2026-12-06):** the installation now makes a backup every day (database, uploaded
+  files, LTI key) and keeps two weeks; `-Backup` makes one at once, `-Restore` puts one back.
+  Tried on this laptop: a backup of the installed stack restored into a fresh, empty
+  installation came back complete (same courses, slides, chats and questions; students' access
+  rules intact; CMP started on it), and a damaged backup was refused before anything changed.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom
@@ -416,6 +421,8 @@ can install both itself. Windows (PowerShell):
 .\setup.ps1 -WithTracing   # plus Langfuse: a record of every answer (http://127.0.0.1:3000)
 .\setup.ps1 -Check         # then the smoke test: 10 questions on a small course of our own
 .\setup.ps1 -Benchmark     # then the internal benchmark on the courses in data\ (see below)
+.\setup.ps1 -Backup        # make a backup now (one is made every day anyway, see "Backups")
+.\setup.ps1 -Restore cmp-20261206-023000   # restore a backup
 .\setup.ps1 -Stop          # stop everything (data is kept); -Status shows the containers
 ```
 
@@ -463,7 +470,7 @@ the first command fails with a message saying so; then use the one-run fix above
 Linux / macOS:
 
 ```bash
-./setup.sh                 # same switches: --install, --with-moodle, --with-tracing, --check, --benchmark, --stop, --status
+./setup.sh                 # same switches: --install, --with-moodle, --with-tracing, --check, --benchmark, --backup, --restore <name>, --stop, --status
 ```
 
 **On a PC with an NVIDIA GPU**, follow [docs/GPU-SETUP.md](docs/GPU-SETUP.md): what to copy
@@ -483,6 +490,31 @@ On a server, pass its host name (`-Site cmp.example.hr` / `--site cmp.example.hr
 uses HTTPS with an automatic certificate and only LTI sign-in (`AUTH_MODE=prod`). Only the web
 server is published (ports 80/443); data lives in named Docker volumes. The stack is
 `infra/docker-compose.yml` (+ `infra/docker-compose.gpu.yml` for vLLM).
+
+### Backups
+
+The installation makes **a backup every day at 02:30**, into the `backups` folder of the project.
+Each backup holds:
+- the whole database: courses, versions, slides, chats, the teacher's queue, settings;
+- the uploaded course files;
+- the LTI key.
+
+Backups older than 14 days are deleted, but the newest three are always kept. `.\setup.ps1 -Backup` makes one at once.
+
+`.\setup.ps1 -Restore <name>` puts one back. It works like this:
+- it checks the backup's checksums first;
+- it makes a backup of the current state first, so a restore can be undone;
+- it restores the database into a new one and swaps it in only when that worked, so a failed restore changes nothing;
+- CMP is down for a moment while it runs.
+
+A backup also restores into a fresh installation on another computer.
+
+Things to know:
+- **Not in a backup:** the secrets in `.env`. Keep a copy of `.env` somewhere safe (a password manager). On a new computer, the Moodle and other tokens in it must be the same.
+- **The backups folder is on the same disk.** That protects against mistakes, not against a broken disk. Set `CMP_BACKUP_DIR` in `.env` to a second disk or the institution's backup share, or copy the folder there.
+- **Backups contain students' questions,** so they stay inside the institution.
+
+Other settings in `.env`: `CMP_BACKUP_AT`, `CMP_BACKUP_KEEP_DAYS`, `CMP_TZ`. Langfuse traces and the test Moodle are not backed up.
 
 ### Development setup
 

@@ -1663,6 +1663,38 @@ added to its Moodle course (local Moodle data only, never git):
   now renders **bold**, *italics* and `code` (as React elements, never HTML; markers inside
   bold still work) and joins markers in a row into one group "2,4". Frontend tests 25.
 
+**Backups (2026-12-06).** `infra/backup/` (`backup.sh`, `restore.sh`, `schedule.sh`) and a
+`backup` service in `infra/docker-compose.yml` (the Postgres image, so pg_dump matches the
+server; runs as root to read the LTI key, hands the result to `CMP_BACKUP_OWNER`, which
+`setup.sh` sets to the calling user).
+- A backup = `database.dump` (pg_dump custom format) + `files.tar.gz` (`/data/uploads`,
+  `/data/keys`; not the parse cache or model downloads, which are re-created) + `backup.info`
+  (time, server version, alembic revision) + `SHA256SUMS`, in `cmp-YYYYMMDD-HHMMSS/` under
+  `CMP_BACKUP_DIR` (default `backups/` in the project, git-ignored: student data, rule 9).
+  Written to a hidden `.partial` folder and renamed at the end.
+- Daily at `CMP_BACKUP_AT` (02:30, `CMP_TZ` Europe/Zagreb; before the 03:17 retention job);
+  older than `CMP_BACKUP_KEEP_DAYS` (14) are deleted, never the newest 3. A failed backup is
+  logged and retried the next day.
+- **Not in a backup: the secrets in `.env`** (no secrets in files). A restore on a new machine
+  works with a new `.env` (objects restored `--no-owner`; the app role name is the same), but
+  token values that platform rows name by variable (Moodle WS, Teams, Google) must be copied.
+- Restore (`setup.ps1 -Restore <name>` / `setup.sh --restore <name>`): stops api and worker,
+  checks the checksums, makes a `…-before-restore` backup, restores into `<db>_restore`, swaps
+  the names in one transaction only if pg_restore succeeded (so a failed restore changes
+  nothing and tables of a newer schema do not survive next to the restored ones), grants the
+  app role CONNECT, replaces uploads/keys, starts api and worker (migrate first, so an older
+  backup's schema is brought up to date). `-Backup` / `--backup` makes one at once.
+- **Checked on this laptop:** the installed stack's database (2 courses, 438 chunks, 10 chat
+  exchanges, 5 queue questions, schema 0021) backed up in seconds (5.7 MB); restored with
+  `setup.ps1 -Restore` into a separate, freshly migrated throwaway stack (`COMPOSE_PROJECT_NAME`):
+  identical counts, FORCE RLS on `chunk`, the app role sees 0 chunks outside a kb scope and
+  can read `knowledge_base`, files owned by uid 10001, API `/health` ok. A table added before a
+  restore is gone after it; a backup with one changed byte is refused at the checksum step;
+  the daily timer (set one minute ahead) made a backup and pruned three of five 2020 folders.
+  Not tried: `setup.sh` on Linux (syntax checked), restoring onto a different machine.
+- Not backed up: Langfuse traces, the test Moodle. Copies off the machine are the
+  institution's job (`CMP_BACKUP_DIR` on a second disk or share); backups are not encrypted.
+
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see
    above): chunk size settings; h11. Prompt variants only once the golden set can separate them. Slide 313 (outdated) is a content problem for the
@@ -1785,6 +1817,8 @@ The installation (everything in containers; see "Step 4, part 7"):
 ```bash
 .\setup.ps1 [-Install] [-WithMoodle] [-WithTracing] [-Check] [-Site cmp.example.hr] [-NoDevSignIn] [-Stop] [-Status]
 ./setup.sh  [--install] [--with-moodle] [--with-tracing] [--check] [--site cmp.example.hr] [--no-dev-signin] [--stop] [--status]
+.\setup.ps1 -Backup | -Restore cmp-YYYYMMDD-HHMMSS     # ./setup.sh --backup | --restore <name>
+#   daily backups in backups/ (CMP_BACKUP_DIR); -Restore with an unknown name lists them
 #   by hand: docker compose -f infra/docker-compose.yml [-f infra/docker-compose.gpu.yml] \
 #            --env-file .env [--profile moodle] up -d --build
 #   in a dev checkout, reuse the dev stack's downloaded models instead of pulling them again:

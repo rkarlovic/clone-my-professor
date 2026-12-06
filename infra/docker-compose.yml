@@ -49,6 +49,34 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # A backup every day (infra/backup/): the database and the uploaded files + LTI key, into
+  # CMP_BACKUP_DIR on the host (default: backups/ in the project, git-ignored), kept
+  # CMP_BACKUP_KEEP_DAYS. `setup.ps1 -Backup` makes one now, `-Restore <name>` restores one.
+  # Backups hold student questions: keep them inside the institution; copy them to a second
+  # disk or the institution's backup system (point CMP_BACKUP_DIR there).
+  backup:
+    image: pgvector/pgvector:0.8.6-pg18-trixie  # same pg_dump version as the server
+    entrypoint: []
+    command: ["sh", "/opt/backup/schedule.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?set in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      PGDATABASE: ${POSTGRES_DB:?set in .env}
+      CMP_APP_DB_USER: ${CMP_APP_DB_USER:?set in .env}
+      BACKUP_AT: ${CMP_BACKUP_AT:-02:30}
+      BACKUP_KEEP_DAYS: ${CMP_BACKUP_KEEP_DAYS:-14}
+      BACKUP_OWNER: ${CMP_BACKUP_OWNER:-}
+      TZ: ${CMP_TZ:-Europe/Zagreb}
+    volumes:
+      - ./backup:/opt/backup:ro
+      - ${CMP_BACKUP_DIR:-../backups}:/backups
+      - cmp_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   # One-off: bring the database schema up to date, then exit (api and worker wait for it).
   migrate:
     <<: *backend

@@ -222,6 +222,8 @@ __marimo__/
 # CMP: course material and spike outputs stay local (may be copyrighted or personal)
 /data/
 /eval/reports/
+# Installation backups (database + uploads; student data, rule 9)
+/backups/
 
 # Local test sets made from someone else's material (e.g. a teacher's exam questions): never committed
 /eval/sets/local/

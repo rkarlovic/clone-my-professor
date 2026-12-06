@@ -25,6 +25,8 @@
   .\setup.ps1 -Check           # then run the smoke test (10 questions; ~12 min on a CPU)
   .\setup.ps1 -Benchmark       # then the internal benchmark on the courses in data\ (docs/GPU-SETUP.md)
   .\setup.ps1 -Benchmark -BenchmarkArgs "--retrieval-only"   # options of scripts.benchmark
+  .\setup.ps1 -Backup          # make a backup now (one is made every day anyway; backups\)
+  .\setup.ps1 -Restore cmp-20261206-023000   # restore one (-Restore x lists them)
   .\setup.ps1 -Stop            # stop everything (data is kept)
   .\setup.ps1 -Status
 #>
@@ -37,6 +39,8 @@ param(
     [string]$BenchmarkArgs = "",
     [switch]$Stop,
     [switch]$Status,
+    [switch]$Backup,
+    [string]$Restore = "",
     [string]$Site = "localhost",
     [switch]$NoDevSignIn,
     [string]$Dir = "clone-my-professor"
@@ -181,6 +185,38 @@ function DcQuiet {
 
 if ($Stop) { Say "Stopping CMP (data is kept)..."; & docker @Compose --profile moodle stop; exit 0 }
 if ($Status) { & docker @Compose --profile moodle ps; exit 0 }
+
+# --- backups (infra/backup/): one now, or restore one --------------------------------------------
+if ($Backup -or $Restore) {
+    $bdir = Join-Path $Root "backups"
+    if (Test-Path ".env") {
+        $line = Select-String -Path ".env" -Pattern "^CMP_BACKUP_DIR=(.+)$" | Select-Object -First 1
+        if ($line) { $bdir = [IO.Path]::GetFullPath((Join-Path (Join-Path $Root "infra") $line.Matches[0].Groups[1].Value.Trim())) }
+    }
+}
+if ($Backup) {
+    Say "Making a backup now (database, uploaded files, LTI key)..."
+    & docker @Compose run --rm backup sh /opt/backup/backup.sh
+    if ($LASTEXITCODE -ne 0) { Fail "The backup failed; see the lines above." }
+    Say "Backups are in $bdir (keep a copy of .env somewhere safe too: its secrets are not in a backup)."
+    exit 0
+}
+if ($Restore) {
+    $names = @(Get-ChildItem -Directory -Path $bdir -Filter "cmp-*" -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object { $_.Name })
+    if ($names -notcontains $Restore) {
+        Warn "No backup named '$Restore' in $bdir."
+        if ($names) { Write-Host "    Backups (newest first):"; $names | ForEach-Object { Write-Host "      $_" } }
+        exit 1
+    }
+    Say "Restoring ${Restore}: CMP stops for a moment; the current state is backed up first..."
+    Dc stop api worker
+    & docker @Compose run --rm backup sh /opt/backup/restore.sh $Restore
+    $rc = $LASTEXITCODE
+    Dc up -d api worker   # migrate runs first and brings an older backup's schema up to date
+    if ($rc -ne 0) { Fail "The restore failed; CMP runs with the data it had before (see the lines above)." }
+    Say "Restored $Restore. CMP is running again."
+    exit 0
+}
 
 # --- 4. .env -------------------------------------------------------------------------------------
 $EnvPath = Join-Path $Root ".env"

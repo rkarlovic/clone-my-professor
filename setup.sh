@@ -11,13 +11,15 @@
 #   ./setup.sh --check         then run the smoke test (10 questions; ~12 min on a CPU)
 #   ./setup.sh --benchmark     then the internal benchmark on the courses in data/ (docs/GPU-SETUP.md)
 #   ./setup.sh --benchmark --benchmark-args "--retrieval-only"   options of scripts.benchmark
+#   ./setup.sh --backup        make a backup now (one is made every day anyway; backups/)
+#   ./setup.sh --restore cmp-20261206-023000   restore one (--restore x lists them)
 #   ./setup.sh --stop          stop everything (data is kept)
 #   ./setup.sh --status
 #   options: --site <host name> (default localhost)  --no-dev-signin  --dir <folder>
 set -euo pipefail
 
 REPO_URL="https://github.com/rkarlovic/clone-my-professor.git"
-INSTALL=0 WITH_MOODLE=0 WITH_TRACING=0 CHECK=0 BENCHMARK=0 BENCHMARK_ARGS="" STOP=0 STATUS=0 SITE="localhost" NO_DEV=0 DIR="clone-my-professor"
+INSTALL=0 WITH_MOODLE=0 WITH_TRACING=0 CHECK=0 BENCHMARK=0 BENCHMARK_ARGS="" STOP=0 STATUS=0 BACKUP=0 RESTORE="" SITE="localhost" NO_DEV=0 DIR="clone-my-professor"
 while [ $# -gt 0 ]; do
   case "$1" in
     --install) INSTALL=1 ;;
@@ -28,10 +30,12 @@ while [ $# -gt 0 ]; do
     --benchmark-args) BENCHMARK_ARGS="$2"; shift ;;
     --stop) STOP=1 ;;
     --status) STATUS=1 ;;
+    --backup) BACKUP=1 ;;
+    --restore) RESTORE="$2"; shift ;;
     --site) SITE="$2"; shift ;;
     --no-dev-signin) NO_DEV=1 ;;
     --dir) DIR="$2"; shift ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "unknown option $1"; exit 1 ;;
   esac
   shift
@@ -119,6 +123,40 @@ COMPOSE+=(--env-file .env)
 if [ "$STOP" = 1 ]; then say "Stopping CMP (data is kept)..."; "${COMPOSE[@]}" --profile moodle stop; exit 0; fi
 if [ "$STATUS" = 1 ]; then "${COMPOSE[@]}" --profile moodle ps; exit 0; fi
 
+# --- backups (infra/backup/): one now, or restore one --------------------------------------------
+if [ "$BACKUP" = 1 ] || [ -n "$RESTORE" ]; then
+  BDIR="$(grep -sE '^CMP_BACKUP_DIR=' .env | head -1 | cut -d= -f2- || true)"
+  case "$BDIR" in
+    "") BDIR="backups" ;;
+    /*) ;;
+    *) BDIR="infra/$BDIR" ;;  # relative to infra/, like the compose file reads it
+  esac
+  OWNER=(-e "BACKUP_OWNER=$(id -u):$(id -g)")
+fi
+if [ "$BACKUP" = 1 ]; then
+  say "Making a backup now (database, uploaded files, LTI key)..."
+  "${COMPOSE[@]}" run --rm "${OWNER[@]}" backup sh /opt/backup/backup.sh || fail "The backup failed; see the lines above."
+  say "Backups are in $BDIR (keep a copy of .env somewhere safe too: its secrets are not in a backup)."
+  exit 0
+fi
+if [ -n "$RESTORE" ]; then
+  if [[ "$RESTORE" != cmp-* ]] || [ ! -d "$BDIR/$RESTORE" ]; then
+    warn "No backup named '$RESTORE' in $BDIR."
+    if ls -1d "$BDIR"/cmp-* >/dev/null 2>&1; then
+      echo "    Backups (newest first):"; ls -1d "$BDIR"/cmp-* | sort -r | xargs -n1 basename | sed 's/^/      /'
+    fi
+    exit 1
+  fi
+  say "Restoring $RESTORE: CMP stops for a moment; the current state is backed up first..."
+  "${COMPOSE[@]}" stop api worker
+  RC=0
+  "${COMPOSE[@]}" run --rm "${OWNER[@]}" backup sh /opt/backup/restore.sh "$RESTORE" || RC=$?
+  "${COMPOSE[@]}" up -d api worker  # migrate runs first and brings an older backup's schema up to date
+  [ "$RC" = 0 ] || fail "The restore failed; CMP runs with the data it had before (see the lines above)."
+  say "Restored $RESTORE. CMP is running again."
+  exit 0
+fi
+
 # --- 4. .env -------------------------------------------------------------------------------------
 if [ ! -f .env ]; then
   say "Creating .env with new random passwords and secrets..."
@@ -140,6 +178,8 @@ set_env() {
 [ -n "$(get_env SESSION_SECRET)" ] || set_env SESSION_SECRET "$(secret 48)"
 [ -n "$(get_env ADMIN_TOKEN)" ] || set_env ADMIN_TOKEN "$(secret 36)"
 [ -n "$(get_env CMP_SITE)" ] || set_env CMP_SITE "$SITE"
+# the daily backups (a bind-mounted folder) belong to whoever runs this script, not to root
+[ -n "$(get_env CMP_BACKUP_OWNER)" ] || set_env CMP_BACKUP_OWNER "$(id -u):$(id -g)"
 # A real host name: HTTPS with an automatic certificate. localhost: plain http (a secure context
 # for browsers anyway), so a local trial shows no certificate warning.
 if [ "$(get_env CMP_SITE)" = localhost ]; then
