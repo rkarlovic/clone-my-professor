@@ -7,7 +7,7 @@
 # and the vision role on Ollama, the reranker on Infinity (CLAUDE.md "Model layer"). The answer
 # model is NOT final: it is chosen on the golden sets (docs/GPU-SETUP.md). Changing it = edit
 # `serve_model`, every `hosted_vllm/...` line to the same name, bump `version`, rerun the setup.
-version: "vllm8-2026-11-19.1"
+version: "vllm8-2026-12-08.1"
 serve_model: RedHatAI/Qwen3.5-4B-quantized.w4a16
 # how the vllm container starts this model (read by the setup scripts into VLLM_ARGS):
 # text only (the vision role runs on Ollama), the share of GPU memory and the longest prompt
@@ -18,6 +18,11 @@ serve_model: RedHatAI/Qwen3.5-4B-quantized.w4a16
 # so the reasoning stays out of the reply; no role here thinks (see `check`).
 serve_args: "--language-model-only --max-model-len 8192 --gpu-memory-utilization 0.85 --max-num-seqs 16"
 
+# max_tokens on every chat role: a reply that starts repeating itself otherwise runs to the
+# context limit (2026-12-08: the 8 GB card's `fast` role answered a smoke-test question
+# instead of labelling it, 7,856 tokens in 218 s). Each cap is far above that role's normal
+# reply (scope label 3-7 tokens, follow-up rewrite < 60, check ~50-160; the longest of ~1,000
+# stored answers: 3,948 characters, ~1,300 tokens).
 roles:
   answer:
     kind: chat
@@ -25,6 +30,7 @@ roles:
     api_base: os.environ/VLLM_API_BASE
     params:
       temperature: 0.2
+      max_tokens: 2500
       reasoning_effort: none  # vLLM turns this into the chat template's thinking switch
 
   fast:
@@ -33,6 +39,7 @@ roles:
     api_base: os.environ/VLLM_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 100
       reasoning_effort: none  # vLLM turns this into the chat template's thinking switch
 
   check:
@@ -44,6 +51,7 @@ roles:
     # leaving no verdict (CLAUDE.md, "Thinking for the check role").
     params:
       temperature: 0.0
+      max_tokens: 600
       reasoning_effort: none  # vLLM turns this into the chat template's thinking switch
 
   context:
@@ -52,6 +60,7 @@ roles:
     api_base: os.environ/VLLM_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 300
       reasoning_effort: none  # vLLM turns this into the chat template's thinking switch
 
   judge:
@@ -60,6 +69,7 @@ roles:
     api_base: os.environ/VLLM_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 600
       reasoning_effort: none  # vLLM turns this into the chat template's thinking switch
 
   vision:
@@ -68,6 +78,7 @@ roles:
     api_base: os.environ/OLLAMA_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 600
 
   embedding:
     kind: embedding

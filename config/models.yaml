@@ -8,8 +8,13 @@
 # models on Ollama output — model decisions use the vLLM setup only.
 # A pilot profile (vLLM) will live in a separate file selected via CMP_MODELS_CONFIG.
 
-version: "dev-2026-11-15.1"
+version: "dev-2026-12-08.1"
 
+# max_tokens on every chat role: a reply that starts repeating itself otherwise runs to the
+# context limit (2026-12-08: the 8 GB card's `fast` role answered a smoke-test question
+# instead of labelling it, 7,856 tokens in 218 s). Each cap is far above that role's normal
+# reply (scope label 3-7 tokens, follow-up rewrite < 60, check ~50-160; the longest of ~1,000
+# stored answers: 3,948 characters, ~1,300 tokens).
 roles:
   answer:
     kind: chat
@@ -17,6 +22,7 @@ roles:
     api_base: os.environ/OLLAMA_API_BASE
     params:
       temperature: 0.2
+      max_tokens: 2500
       # Dev on CPU: thinking costs minutes per call (see `context`). Re-test with thinking
       # on the vLLM/GPU setup before a model choice is final.
       reasoning_effort: none
@@ -31,6 +37,7 @@ roles:
     api_base: os.environ/OLLAMA_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 100
       # Dev on CPU: thinking costs minutes per call (see `context`). Re-test with thinking
       # on the vLLM/GPU setup before a model choice is final.
       reasoning_effort: none
@@ -42,6 +49,7 @@ roles:
     api_base: os.environ/OLLAMA_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 600
       reasoning_effort: none  # dev on CPU, see `answer`
       keep_alive: 0  # dev only, see `answer`
 
@@ -51,6 +59,7 @@ roles:
     api_base: os.environ/OLLAMA_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 300
       # One or two sentences per chunk need no reasoning: with it, qwen3.5 wrote ~2,000 hidden
       # tokens per chunk (~150 s on CPU); without it ~8 s and the same sentence.
       reasoning_effort: none
@@ -61,6 +70,7 @@ roles:
     api_base: os.environ/OLLAMA_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 600
 
   judge:  # evaluation only; see "Open questions" in CLAUDE.md
     kind: chat
@@ -68,6 +78,7 @@ roles:
     api_base: os.environ/OLLAMA_API_BASE
     params:
       temperature: 0.0
+      max_tokens: 600
       # Dev on CPU: thinking costs minutes per call (see `context`). Re-test with thinking
       # on the vLLM/GPU setup before a model choice is final.
       reasoning_effort: none

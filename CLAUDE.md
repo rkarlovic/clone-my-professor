@@ -1694,9 +1694,17 @@ server; runs as root to read the LTI key, hands the result to `CMP_BACKUP_OWNER`
   Not tried: `setup.sh` on Linux (syntax checked), restoring onto a different machine.
   **GPU PC (2026-12-08):** `setup.ps1 -WithMoodle -Check` after the pull: the backup service
   started with the stack, the test Moodle setup finished (it had stopped on the users' password
-  before), smoke test PASSED 10/10 in 382 s (course 106 s; answers 7–11 s except s06, 224 s,
-  cause not checked: possibly the check job writing questions for the smoke course on the same
-  card). `-Backup` on that PC: a 6.5 MB backup in seconds.
+  before), smoke test PASSED 10/10 in 382 s (course 106 s; answers 7–11 s except s06, 224 s).
+  `-Backup` on that PC: a 6.5 MB backup in seconds.
+  **s06's 224 s (2026-12-08):** the same in a second full run, 11 s when asked alone. The
+  smoke test's new `-v` (each model call: role, time, tokens out) showed the `fast` scope check
+  answering the question instead of labelling it and repeating one sentence for **7,856 tokens
+  (218 s)**, then the answer and check as normal (a reply without a label lets the question
+  through). No role capped its reply, so a loop ran to `--max-model-len`. **Every chat role now
+  has `max_tokens`** in all four models files (answer 2,500 — the longest of ~1,000 stored answers
+  is 3,948 characters, ~1,300 tokens —, fast 100, check 600, judge 600, context 300, vision 600);
+  versions `*-2026-12-08.1`. Rule 10: the caps sit far above normal replies, but the benchmark on
+  the GPU PC has not been re-run with them yet.
 - Not backed up: Langfuse traces, the test Moodle. Copies off the machine are the
   institution's job (`CMP_BACKUP_DIR` on a second disk or share); backups are not encrypted.
 
