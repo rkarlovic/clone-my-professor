@@ -334,6 +334,8 @@ fixed, a 144-second answer now arrives in full.
   Tried on this laptop: a backup of the installed stack restored into a fresh, empty
   installation came back complete (same courses, slides, chats and questions; students' access
   rules intact; CMP started on it), and a damaged backup was refused before anything changed.
+  On the GPU PC (2026-12-08) the updated installation started with the backup service, the
+  test Moodle with both courses was set up, and the 10-question smoke test passed.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom

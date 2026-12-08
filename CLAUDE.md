@@ -1692,6 +1692,11 @@ server; runs as root to read the LTI key, hands the result to `CMP_BACKUP_OWNER`
   restore is gone after it; a backup with one changed byte is refused at the checksum step;
   the daily timer (set one minute ahead) made a backup and pruned three of five 2020 folders.
   Not tried: `setup.sh` on Linux (syntax checked), restoring onto a different machine.
+  **GPU PC (2026-12-08):** `setup.ps1 -WithMoodle -Check` after the pull: the backup service
+  started with the stack, the test Moodle setup finished (it had stopped on the users' password
+  before), smoke test PASSED 10/10 in 382 s (course 106 s; answers 7–11 s except s06, 224 s,
+  cause not checked: possibly the check job writing questions for the smoke course on the same
+  card). `-Backup` on that PC not yet run.
 - Not backed up: Langfuse traces, the test Moodle. Copies off the machine are the
   institution's job (`CMP_BACKUP_DIR` on a second disk or share); backups are not encrypted.
 
