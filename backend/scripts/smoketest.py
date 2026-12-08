@@ -38,6 +38,7 @@ from core.models import IngestStatus, KbVersion, KnowledgeBase, Teacher
 from core.settings import BACKEND_DIR, get_settings
 from core.storage import store_upload
 from llm.config import get_model_config
+from llm.recording import recording
 
 SMOKE_DIR = BACKEND_DIR / "smoke"
 TEACHER_REF = "cmp-smoke-test"  # a fixed external_ref: never a real person's hash
@@ -127,12 +128,29 @@ def judge(q: dict, a) -> tuple[bool, str]:
     return False, f"answered citing {pages or 'nothing'}, expected slide {q['slide']}"
 
 
+def print_calls(calls: list) -> None:
+    """Where an answer's time went: one line per model call; a long reply's end is shown,
+    since a reply that runs to the length limit usually repeats itself there."""
+    for c in calls:
+        secs = (c.ended - c.started).total_seconds() if c.ended else 0.0
+        out = c.usage.get("output", "?")
+        error = f"  {c.error}" if c.error else ""
+        print(f"         {c.role:<10} {secs:6.1f} s  {out} tokens out{error}")
+        reply = c.output if isinstance(c.output, str) else ""
+        if len(reply) > 1500:
+            tail = reply[-300:].replace("\n", " ")
+            print(f"           {len(reply)} characters, ends: …{tail}")
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--ids", help="only these questions, e.g. s01,s08")
     ap.add_argument("--keep", action="store_true", help="leave the test course in place")
     ap.add_argument("--build", action="store_true", help="rebuild the course .pptx and stop")
+    ap.add_argument(
+        "-v", "--verbose", action="store_true", help="each model call: role, time, tokens out"
+    )
     args = ap.parse_args()
     spec = yaml.safe_load((SMOKE_DIR / "course.yaml").read_text(encoding="utf-8"))
     path = SMOKE_DIR / spec["file"]
@@ -158,14 +176,17 @@ def main() -> int:
     try:
         for q in questions:
             t = time.time()
-            try:
-                a = answer_question(version_id, q["question"], source="smoke")
-                ok, note = judge(q, a)
-            except Exception as e:  # noqa: BLE001 - a model error is a failed check, reported
-                ok, note = False, f"ERROR {type(e).__name__}: {str(e)[:120]}"
+            with recording() as calls:
+                try:
+                    a = answer_question(version_id, q["question"], source="smoke")
+                    ok, note = judge(q, a)
+                except Exception as e:  # noqa: BLE001 - a model error is a failed check, reported
+                    ok, note = False, f"ERROR {type(e).__name__}: {str(e)[:120]}"
             results.append((q, ok))
             print(f"  {'ok  ' if ok else 'FAIL'} {q['id']} {time.time() - t:5.0f} s  {note}")
             print(f"       „{q['question']}”")
+            if args.verbose:
+                print_calls(calls)
     finally:
         if not args.keep:
             remove(kb_id)

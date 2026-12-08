@@ -32,12 +32,17 @@ _calls: ContextVar[list[Call] | None] = ContextVar("cmp_model_calls", default=No
 
 @contextmanager
 def recording() -> Iterator[list[Call]]:
+    """Inside another recording, the calls also reach the outer list (e.g. the smoke test's
+    timings around `answer_question`, which records its own calls for the trace)."""
+    outer = _calls.get()
     calls: list[Call] = []
     token = _calls.set(calls)
     try:
         yield calls
     finally:
         _calls.reset(token)
+        if outer is not None:
+            outer.extend(calls)
 
 
 @contextmanager

@@ -107,3 +107,14 @@ def test_post_uses_basic_auth_and_never_raises(monkeypatch) -> None:
 )
 def test_attribute_values(value, expected) -> None:
     assert expected in tracing._value(value)
+
+
+def test_nested_recording_reaches_the_outer_list():
+    from llm.recording import record, recording
+
+    with recording() as outer:
+        with recording() as inner:
+            with record("answer", "m", "chat", "question") as call:
+                call.output = "reply"
+        assert [c.output for c in inner] == ["reply"]
+    assert [c.output for c in outer] == ["reply"]
