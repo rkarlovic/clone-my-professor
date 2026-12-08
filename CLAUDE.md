@@ -1696,7 +1696,7 @@ server; runs as root to read the LTI key, hands the result to `CMP_BACKUP_OWNER`
   started with the stack, the test Moodle setup finished (it had stopped on the users' password
   before), smoke test PASSED 10/10 in 382 s (course 106 s; answers 7–11 s except s06, 224 s,
   cause not checked: possibly the check job writing questions for the smoke course on the same
-  card). `-Backup` on that PC not yet run.
+  card). `-Backup` on that PC: a 6.5 MB backup in seconds.
 - Not backed up: Langfuse traces, the test Moodle. Copies off the machine are the
   institution's job (`CMP_BACKUP_DIR` on a second disk or share); backups are not encrypted.
 
