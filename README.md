@@ -336,6 +336,9 @@ fixed, a 144-second answer now arrives in full.
   rules intact; CMP started on it), and a damaged backup was refused before anything changed.
   On the GPU PC (2026-12-08) the updated installation started with the backup service, the
   test Moodle with both courses was set up, and the 10-question smoke test passed.
+- **Answer length cap (2026-12-08/10):** one smoke-test answer took almost four minutes because
+  the quick topic check sometimes keeps repeating itself. Every model reply now has a length
+  limit; the full benchmark afterwards gave exactly the same results as before.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom

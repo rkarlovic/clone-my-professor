@@ -1703,8 +1703,15 @@ server; runs as root to read the LTI key, hands the result to `CMP_BACKUP_OWNER`
   through). No role capped its reply, so a loop ran to `--max-model-len`. **Every chat role now
   has `max_tokens`** in all four models files (answer 2,500 — the longest of ~1,000 stored answers
   is 3,948 characters, ~1,300 tokens —, fast 100, check 600, judge 600, context 300, vision 600);
-  versions `*-2026-12-08.1`. Rule 10: the caps sit far above normal replies, but the benchmark on
-  the GPU PC has not been re-run with them yet.
+  versions `*-2026-12-08.1`. Smoke test with them: PASSED 10/10 in 48 s (s06 9 s).
+  **Fifth full benchmark (2026-12-10), `vllm8-2026-12-08.1`** (rule 10 for the caps): 391
+  questions in **90 min 50 s**; good questions answered **309 of 331**, must-forward **44 of 60**,
+  exactly the 2026-11-30 pm run (Java 18/18 and both check sets' 12/12 must-forward; gifted
+  teacher 13/28, students 1/2). Per set: gifted check 0.98, students 1.00, gifted teacher 0.96,
+  Java easy 0.96 (e05 `no_source`), hard 0.79 (h03/h14/h15 retrieval misses, h09/h11
+  `failed_check`), Java check 0.85, Java teacher 0.93. No question near 218 s any more (slowest
+  76 s, students s13; whether a reply reached a cap was not read from the reports).
+  **The caps cost nothing measurable.**
 - Not backed up: Langfuse traces, the test Moodle. Copies off the machine are the
   institution's job (`CMP_BACKUP_DIR` on a second disk or share); backups are not encrypted.
 
