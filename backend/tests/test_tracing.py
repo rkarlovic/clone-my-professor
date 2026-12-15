@@ -113,8 +113,7 @@ def test_nested_recording_reaches_the_outer_list():
     from llm.recording import record, recording
 
     with recording() as outer:
-        with recording() as inner:
-            with record("answer", "m", "chat", "question") as call:
-                call.output = "reply"
+        with recording() as inner, record("answer", "m", "chat", "question") as call:
+            call.output = "reply"
         assert [c.output for c in inner] == ["reply"]
     assert [c.output for c in outer] == ["reply"]

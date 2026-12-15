@@ -64,3 +64,37 @@ def enqueue_sync(map_id: uuid.UUID, kb_id: uuid.UUID) -> int | None:
         )
     except AlreadyEnqueued:
         return None
+
+
+def queue_place(queueing_lock: str) -> dict | None:
+    """Where a waiting or running job stands: {"running": bool, "ahead": jobs that run before
+    it}. None when no such job waits or runs. Jobs run one at a time (scripts.worker), in
+    priority and then queueing order; jobs scheduled for later (the periodic LMS poll) are not
+    counted until their time."""
+    from sqlalchemy import text
+
+    from core.db import app_engine
+
+    with app_engine().connect() as c:
+        mine = c.execute(
+            text(
+                "SELECT id, priority, status FROM procrastinate_jobs"
+                " WHERE queueing_lock = :lock AND status IN ('todo', 'doing')"
+                " ORDER BY id LIMIT 1"
+            ),
+            {"lock": queueing_lock},
+        ).first()
+        if mine is None:
+            return None
+        if mine.status == "doing":
+            return {"running": True, "ahead": 0}
+        ahead = c.execute(
+            text(
+                "SELECT count(*) FROM procrastinate_jobs WHERE id <> :id AND ("
+                " status = 'doing' OR (status = 'todo'"
+                "  AND (scheduled_at IS NULL OR scheduled_at <= now())"
+                "  AND (priority > :priority OR (priority = :priority AND id < :id))))"
+            ),
+            {"id": mine.id, "priority": mine.priority},
+        ).scalar_one()
+    return {"running": False, "ahead": ahead}

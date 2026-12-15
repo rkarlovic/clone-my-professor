@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from core.db import app_engine, kb_scope
 from core.kb import create_draft_version, get_or_create_kb
 from core.models import Chunk, ContentType, Document, IngestStatus, KbVersion, KnowledgeBase
+from core.progress import IngestProgress, Progress, count_pages, seconds_per_page
 from core.settings import get_settings
 from ingestion.chunking import (
     ChunkDraft,
@@ -148,10 +149,14 @@ def ingest_document(
     solution: bool = False,
     modified_at: datetime | None = None,
     source_platform: str = "upload",
+    on_step: Callable[[str, int, int], None] | None = None,
 ) -> None:
     """Parse, chunk, embed and store one file as a document of `version_id`.
-    `file_name` is the name students see in citations; `path` is where the bytes are."""
+    `file_name` is the name students see in citations; `path` is where the bytes are.
+    `on_step(stage, done, total)` hears each step and the counted steps' progress."""
+    step = on_step or (lambda stage, done, total: None)
     clock = _Clock(report)
+    step("parse", 0, 0)
     doc = parse_file(path, cache_dir, ocr=options.ocr)
     pages = load_pages(path, doc, section_name(Path(file_name).name))
     drafts = build_chunks(pages, subject.replace("_", " "), count_tokens, options.chunking)
@@ -166,6 +171,7 @@ def ingest_document(
         from ingestion.context import chunk_context
 
         for i, d in enumerate(to_embed, 1):
+            step("context", i - 1, len(to_embed))
             contexts[d.key] = chunk_context(d.heading_path, d.text)
             if i % 50 == 0:
                 log.info("context %d/%d", i, len(to_embed))
@@ -173,12 +179,14 @@ def ingest_document(
 
     vectors: dict = {}
     for i in range(0, len(to_embed), options.embed_batch):
+        step("embed", i, len(to_embed))
         batch = to_embed[i : i + options.embed_batch]
         texts = [embedding_text(d, contexts.get(d.key)) for d in batch]
         vectors.update(zip((d.key for d in batch), embed(texts), strict=True))
         log.info("embedded %d/%d", min(i + options.embed_batch, len(to_embed)), len(to_embed))
     clock.lap("embedding")
 
+    step("store", 0, 0)
     with kb_scope(version_id) as s:
         document = Document(
             kb_version_id=version_id,
@@ -365,17 +373,28 @@ def process_version(
         version.ingest_status, version.ingest_error = IngestStatus.processing, None
 
     report = IngestReport(subject, str(version_id), version_no, asdict(options), _models(options))
+    progress = Progress(version_id, "ingest")
+    progress.update(stage="prepare", files=len(pending))
     try:
         _clear_version(version_id)  # a retry starts clean
         replaced = {f["file_name"] for f in pending} | removed  # removed: not carried over
         if base_id:
+            progress.update(stage="copy", files=len(pending))
             with kb_scope(base_id) as s:
                 names = set(s.scalars(select(Document.file_name)).all())
             report.carried_over = copy_documents(base_id, version_id, names - replaced)
         # Only files to parse need the tokenizer (a removal version just copies documents).
         count_tokens = embedding_token_counter() if pending else None
         cache_dir = get_settings().upload_dir / str(kb_id) / ".cache"
-        for f in pending:
+        with Session(app_engine()) as s:
+            pace = seconds_per_page(s)
+        steps = IngestProgress(
+            progress,
+            [f["file_name"] for f in pending],
+            [count_pages(Path(f["path"])) for f in pending],
+            pace,
+        )
+        for n, f in enumerate(pending):
             log.info("v%d: processing %s", version_no, f["file_name"])
             try:
                 ingest_document(
@@ -389,6 +408,7 @@ def process_version(
                     count_tokens=count_tokens,
                     modified_at=datetime.now(UTC),
                     source_platform=f.get("source", "upload"),
+                    on_step=steps.for_file(n),
                 )
             except Exception as exc:
                 raise FileFailed(f["file_name"], exc) from exc
@@ -400,6 +420,7 @@ def process_version(
             v = s.get(KbVersion, version_id)
             v.ingest_status = IngestStatus.failed
             v.ingest_error = str(exc) if isinstance(exc, FileFailed) else _internal_error(exc)
+            v.progress = None
         raise
     report.seconds = round(time.time() - started, 1)
     _finish(version_id, report)
@@ -418,3 +439,4 @@ def _finish(version_id: uuid.UUID, report: IngestReport) -> None:
         v = s.get(KbVersion, version_id)
         v.ingest_status, v.ingest_error = IngestStatus.ready, None
         v.ingest_report = asdict(report)
+        v.progress = None

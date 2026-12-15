@@ -28,6 +28,7 @@ from core.collected import collected_questions
 from core.collected import found as found_rank
 from core.db import app_engine, kb_scope
 from core.models import CheckQuestion, Document, KbVersion, KnowledgeBase
+from core.progress import Progress, step_left
 from core.settings import get_settings
 from llm.client import trace_metadata
 from llm.prompts import prompt_version
@@ -73,6 +74,7 @@ def run_checks(
     search_fn: Callable[..., list[Hit]] = search,
     seed: int = 0,
     tries: int = 3,
+    progress: Progress | None = None,
 ) -> dict:
     """Write questions for uncovered documents, then score the version. Returns the report
     (also stored on the version)."""
@@ -104,10 +106,22 @@ def run_checks(
         "prompt_version": prompt_version(["checkset_question"], "answer")
     }
     written = 0
+    planned = sum(share(len(d), len(slides), total) for d in todo.values())
+    attempted, step_started = 0, time.monotonic()
+
+    def show(stage: str, done: int, of: int) -> None:
+        if progress:
+            left = step_left(done, of, time.monotonic() - step_started)
+            progress.update(
+                stage=stage, done=done, total=of, seconds_left=None if left is None else round(left)
+            )
+
     for file_name, doc_slides in sorted(todo.items()):
         n = share(len(doc_slides), len(slides), total)
         new = []
         for i, candidates in enumerate(spread(doc_slides, n, rng)):
+            show("write", attempted, planned)
+            attempted += 1
             style = styles[(written + i) % len(styles)]
             for slide in candidates[:tries]:
                 q = write(subject, slide, style)
@@ -134,7 +148,9 @@ def run_checks(
         valid = valid_questions(s, kb_id, docs)
         questions = [(q.id, q.question, q.file_name, q.page) for q in valid]
     found, rr, misses = 0, 0.0, []
-    for qid, text, file_name, page in questions:
+    step_started = time.monotonic()
+    for done, (qid, text, file_name, page) in enumerate(questions):
+        show("search", done, len(questions))
         hits = search_fn(version_id, text, K)
         rank = next(
             (i for i, h in enumerate(hits, 1) if h.file_name == file_name and page in h.pages),
@@ -179,8 +195,9 @@ def run_checks(
 def check_version(version_id: uuid.UUID, **kwargs) -> dict:
     """The job body: run the checks and record the status and report on the version."""
     _set(version_id, "running", None)
+    progress = Progress(version_id, "check")
     try:
-        report = run_checks(version_id, **kwargs)
+        report = run_checks(version_id, progress=progress, **kwargs)
     except Exception:
         _set(version_id, "failed", None)
         raise
@@ -192,6 +209,8 @@ def _set(version_id: uuid.UUID, status: str, report: dict | None) -> None:
     with Session(app_engine()) as s, s.begin():
         v = s.get(KbVersion, version_id)
         v.check_status = status
+        if status != "running":
+            v.progress = None
         if report is not None:
             v.check_report = report
 

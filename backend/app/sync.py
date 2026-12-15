@@ -21,7 +21,7 @@ from app.courses import _own_course
 from core.db import app_engine
 from core.models import LmsFile, LtiPlatform, PlatformContextMap
 from core.sync import sync_available
-from jobs import enqueue_sync
+from jobs import enqueue_sync, queue_place
 
 router = APIRouter(prefix="/api/courses", tags=["lms"])
 
@@ -40,6 +40,8 @@ class LmsLinkOut(BaseModel):
     last_sync_report: dict | None
     auto_add_sections: list[str]  # new files from these sections are published without review
     sections: list[str]  # sections seen at the last sync (to choose from)
+    # A sync waiting or running now: {"running": bool, "ahead": jobs before it}
+    queue: dict | None = None
 
 
 class SyncSettingsIn(BaseModel):
@@ -64,6 +66,7 @@ def _out(link: PlatformContextMap, platform: LtiPlatform, sections: list[str]) -
         last_sync_at=link.last_sync_at,
         last_sync_status=link.last_sync_status,
         last_sync_report=link.last_sync_report,
+        queue=queue_place(f"sync:{link.id}"),
     )
 
 

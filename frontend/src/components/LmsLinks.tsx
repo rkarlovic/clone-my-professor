@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { lmsApi, type LmsLink } from "../api";
+import { QueueLine } from "./JobStatus";
 
 const STATUS: Record<string, string> = {
   removed: "datoteke kojih više nema u sustavu za učenje uklonjene su iz asistenta",
@@ -25,20 +26,30 @@ export function LmsLinks({ kbId, onSynced }: { kbId: string; onSynced: () => voi
   }, [kbId]);
   useEffect(load, [load]);
 
-  // After "check now", refresh until the link's last sync time changes.
+  // While a sync waits or runs (also one started earlier or by the 20-minute poll), refresh
+  // until it is done; then the versions list gets the new draft.
+  const queued = links.some((l) => l.queue);
   useEffect(() => {
-    if (!waiting) return;
+    if (!waiting && !queued) return;
     const before = links.find((l) => l.id === waiting)?.last_sync_at;
     const t = setInterval(async () => {
-      const fresh = await lmsApi.links(kbId);
-      setLinks(fresh);
-      if (fresh.find((l) => l.id === waiting)?.last_sync_at !== before) {
-        setWaiting(null);
-        onSynced();
+      try {
+        const fresh = await lmsApi.links(kbId);
+        setLinks(fresh);
+        const done = waiting
+          ? fresh.find((l) => l.id === waiting)?.last_sync_at !== before ||
+            !fresh.find((l) => l.id === waiting)?.queue
+          : !fresh.some((l) => l.queue);
+        if (done) {
+          setWaiting(null);
+          onSynced();
+        }
+      } catch {
+        // try again at the next tick
       }
     }, 3000);
     return () => clearInterval(t);
-  }, [waiting, kbId, links, onSynced]);
+  }, [waiting, queued, kbId, onSynced]);
 
   if (links.length === 0) return null;
 
@@ -109,8 +120,13 @@ export function LmsLinks({ kbId, onSynced }: { kbId: string; onSynced: () => voi
                 </fieldset>
               )}
               <div className="row actions">
-                <button type="button" className="secondary" disabled={waiting === l.id} onClick={() => syncNow(l)}>
-                  {waiting === l.id ? "Provjeravam…" : "Provjeri sada"}
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={waiting === l.id || !!l.queue}
+                  onClick={() => syncNow(l)}
+                >
+                  {waiting === l.id || l.queue ? "Provjeravam…" : "Provjeri sada"}
                 </button>
                 {l.last_sync_at && (
                   <span className="small muted">
@@ -119,6 +135,7 @@ export function LmsLinks({ kbId, onSynced }: { kbId: string; onSynced: () => voi
                   </span>
                 )}
               </div>
+              {l.queue && <QueueLine queue={l.queue} what="Provjera sustava za učenje" />}
               {l.last_sync_report?.removed_files && l.last_sync_report.removed_files.length > 0 && (
                 <p className="small muted">Uklonjeno: {l.last_sync_report.removed_files.join(", ")}</p>
               )}

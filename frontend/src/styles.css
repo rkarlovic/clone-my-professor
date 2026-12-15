@@ -158,6 +158,8 @@ label.inline { flex-direction: row; align-items: center; gap: 6px; }
 .report-items p { margin: 2px 0 8px; }
 .bubble.preview { max-width: 100%; margin-top: 8px; }
 .tabs { flex-wrap: wrap; }
+.job-progress p { margin: 4px 0; }
+.job-progress progress { width: 100%; max-width: 28rem; height: 8px; accent-color: var(--accent); }
 .lms-link { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
 .lms-link:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
 .notices ul { padding-left: 1.2rem; margin: 4px 0; }

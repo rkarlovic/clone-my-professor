@@ -1715,6 +1715,38 @@ server; runs as root to read the LTI key, hands the result to `CMP_BACKUP_OWNER`
 - Not backed up: Langfuse traces, the test Moodle. Copies off the machine are the
   institution's job (`CMP_BACKUP_DIR` on a second disk or share); backups are not encrypted.
 
+**Job progress on the course page (2026-12-15).** Found while testing Moodle on the GPU PC: after
+"Provjeri sada" a teacher saw only "obrađuje se…", and a second teacher's sync showed nothing at
+all, because it waited behind the first course (one worker, one job at a time).
+- `kb_version.progress` (migration `0022`): the ingest and check jobs write their step, file,
+  counts and an estimate of the time left (`core/progress.py`; at most every 2 s, a step change
+  at once; cleared when the job ends or fails; a failed write never breaks the job). Steps:
+  prepare, copy, parse, context, embed, store (ingest); write, search (check).
+- The ingest estimate = pages still to do × this installation's pace (processing seconds per
+  page over the last 20 processed versions, without the optional context step; parse-cache hits
+  make it a little optimistic); pages are counted before parsing (PDF via pypdfium2, PPTX by
+  its slide entries; DOCX unknown → no estimate). The context step and the check's steps are
+  estimated from their own pace. The API returns `elapsed` / `seconds_left` on the server's
+  clock.
+- `jobs.queue_place(queueing_lock)`: running, or how many jobs run before it (doing + earlier
+  todo of higher or equal priority; jobs scheduled for later, the LMS poll, not counted).
+  Versions return it as `queue` while waiting for processing or the check; LMS links while a
+  sync waits or runs.
+- Pages: "Datoteka 1 od 2: … (945 str.) · pripremam odlomke za pretraživanje 340/743. Traje
+  6 min, još otprilike 4 min." with a bar; "Obrada čeka u redu: ispred je 1 posao (poslovi se
+  obavljaju jedan po jedan, i za druge kolegije)"; the check line says the material can already
+  be approved; the LMS box polls while its sync is queued (also after a reload) and shows the
+  same queue line.
+- Tests: backend 5 (estimates, page counts, the API view, check progress written and cleared,
+  queue order incl. a job scheduled later and the API field), frontend 5.
+- **Live on this laptop** (dev stack, `CHECK_QUESTIONS=3`): two courses uploaded at once; the
+  second showed "ispred je 1 posao" while the first showed file, step and estimate (54 s left at
+  70 s in; it finished ~25 s later: the first ~70 s are the worker loading Docling, outside the
+  pace), then each check's progress; afterwards progress and queue empty. The LMS box's queue
+  line was not tried live (needs Moodle).
+- Not changed: one job at a time (Docling and the models share one machine's memory; on a 16 GB
+  PC two parses at once could run out).
+
 Next:
 1. Retrieval experiments left (rerank, `--context`, hybrid and one prompt variant done, see
    above): chunk size settings; h11. Prompt variants only once the golden set can separate them. Slide 313 (outdated) is a content problem for the

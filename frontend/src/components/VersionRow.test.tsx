@@ -106,3 +106,42 @@ test("the check line also reports the collected real questions", () => {
   buttons({ check_status: "done", check });
   expect(screen.getByText(/Stvarna pitanja studenata .* za 3 od 4/)).toBeInTheDocument();
 });
+
+test("a waiting version says how many jobs run before it", () => {
+  buttons({ ingest_status: "queued", summary: null, queue: { running: false, ahead: 2 } });
+  expect(screen.getByText(/Obrada čeka u redu: ispred je 2 posla/)).toBeInTheDocument();
+});
+
+test("a version being processed shows file, step and time left", () => {
+  buttons({
+    ingest_status: "processing",
+    summary: null,
+    progress: {
+      job: "ingest",
+      stage: "embed",
+      file: "Java.pdf",
+      file_no: 1,
+      files: 2,
+      pages: 945,
+      done: 340,
+      total: 743,
+      elapsed: 372,
+      seconds_left: 240,
+    },
+  });
+  expect(
+    screen.getByText(
+      "Datoteka 1 od 2: Java.pdf (945 str.) · pripremam odlomke za pretraživanje 340/743. Traje 6 min, još otprilike 4 min.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("progressbar")).toBeInTheDocument();
+});
+
+test("a running check shows its step, without an estimate before the first question", () => {
+  buttons({
+    check_status: "running",
+    progress: { job: "check", stage: "write", done: 0, total: 60, elapsed: 5, seconds_left: null },
+  });
+  expect(screen.getByText(/pišem provjerna pitanja 0\/60\. Traje 5 s\./)).toBeInTheDocument();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});

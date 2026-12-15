@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { teacherApi, type Version } from "../api";
+import { ProgressLine, QueueLine } from "./JobStatus";
 
 export const STATUS: Record<Version["status"], string> = {
   draft: "nacrt",
@@ -77,6 +78,10 @@ export function VersionRow({
             : "Uklonjeno u ovoj verziji: "}
           {v.removed_files!.join(", ")}
         </p>
+      )}
+      {v.ingest_status === "queued" && v.queue && <QueueLine queue={v.queue} what="Obrada" />}
+      {v.ingest_status === "processing" && v.progress?.job === "ingest" && (
+        <ProgressLine progress={v.progress} />
       )}
       {v.ingest_error && <p className="error">{v.ingest_error}</p>}
       {v.summary && (
@@ -193,6 +198,15 @@ export function VersionRow({
 
 /** The background check: how often search finds the slide a check question was written from. */
 export function CheckLine({ version: v }: { version: Version }) {
+  if (v.check_status === "queued" && v.queue)
+    return <QueueLine queue={v.queue} what="Provjera asistenta" />;
+  if (v.check_status === "running" && v.progress?.job === "check")
+    return (
+      <>
+        <p className="small muted">Provjera asistenta u tijeku (materijali su spremni, možete ih već odobriti):</p>
+        <ProgressLine progress={v.progress} />
+      </>
+    );
   if (v.check_status === "queued" || v.check_status === "running")
     return <p className="small muted">Provjera asistenta u tijeku…</p>;
   if (v.check_status === "failed")

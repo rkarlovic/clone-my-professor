@@ -110,6 +110,8 @@ class KbVersion(Base):
     # Background check after processing: queued | running | done | failed (None: never run)
     check_status: Mapped[str | None] = mapped_column(String(20))
     check_report: Mapped[dict | None] = mapped_column(JSONB)
+    # While the ingest or check job runs: its step, counts and estimate (core.progress)
+    progress: Mapped[dict | None] = mapped_column(JSONB)
 
 
 class Document(Base):

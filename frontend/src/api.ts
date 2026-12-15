@@ -37,6 +37,28 @@ export interface Version {
   check: CheckReport | null;
   summary: VersionSummary | null;
   documents: { file_name: string; file_hash: string }[] | null;
+  progress?: JobProgress | null; // while processing or checking
+  queue?: QueuePlace | null; // while waiting for processing or the check
+}
+
+/** What a running background job is doing (server clock: elapsed and seconds_left as of now). */
+export interface JobProgress {
+  job: "ingest" | "check";
+  stage?: string;
+  file?: string;
+  file_no?: number;
+  files?: number;
+  pages?: number | null;
+  done?: number;
+  total?: number;
+  elapsed?: number | null;
+  seconds_left?: number | null;
+}
+
+/** A job waiting in the queue: `ahead` jobs run before it. */
+export interface QueuePlace {
+  running: boolean;
+  ahead: number;
 }
 
 export interface CheckReport {
@@ -258,6 +280,7 @@ export interface LmsLink {
   last_sync_report: { removed_files?: string[]; new_files?: string[]; removal_skipped?: string; published?: boolean } | null;
   auto_add_sections: string[];
   sections: string[];
+  queue?: QueuePlace | null; // a sync waiting or running now
 }
 
 export const lmsApi = {

@@ -34,8 +34,9 @@ from core.kb import (
     create_upload_version,
 )
 from core.models import CheckQuestion, Document, IngestStatus, KbVersion, KnowledgeBase
+from core.progress import for_api as progress_for_api
 from core.storage import UploadError, store_upload
-from jobs import enqueue_ingest
+from jobs import enqueue_ingest, queue_place
 
 router = APIRouter(prefix="/api/courses", tags=["courses"])
 
@@ -73,6 +74,10 @@ class VersionOut(BaseModel):
     check_status: str | None = None
     check: dict | None = None
     summary: dict | None = None  # from the ingest report, once ready
+    # While processing or checking: step, counts, elapsed and estimated seconds left
+    progress: dict | None = None
+    # While waiting for processing or the check: {"running": bool, "ahead": jobs before it}
+    queue: dict | None = None
     documents: list[DocumentOut] | None = None  # only on the detail view, once ready
 
 
@@ -119,7 +124,17 @@ def _out(
         check=v.check_report,
         summary=_summary(v.ingest_report),
         documents=documents,
+        progress=progress_for_api(v.progress),
+        queue=_queue_place(v),
     )
+
+
+def _queue_place(v: KbVersion) -> dict | None:
+    if v.ingest_status == IngestStatus.queued:
+        return queue_place(f"ingest:{v.id}")
+    if v.check_status == "queued":
+        return queue_place(f"check:{v.id}")
+    return None
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

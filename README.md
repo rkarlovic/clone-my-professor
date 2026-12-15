@@ -339,6 +339,9 @@ fixed, a 144-second answer now arrives in full.
 - **Answer length cap (2026-12-08/10):** one smoke-test answer took almost four minutes because
   the quick topic check sometimes keeps repeating itself. Every model reply now has a length
   limit; the full benchmark afterwards gave exactly the same results as before.
+- **Progress on the course page (2026-12-15):** while material is being processed the teacher
+  now sees which file and step it is on and roughly how long is left, and a course waiting behind
+  another one says how many jobs are ahead of it.
 
 **Next:** the pilot server (rent or buy a GPU; the containers are ready), SRCE's approval for
 Merlin, the teacher's review of the question sets, and trying sign-in, Teams and Classroom
